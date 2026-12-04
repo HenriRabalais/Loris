@@ -34,3 +34,18 @@
   -webkit-line-clamp: 12;
   display: -webkit-box;
 }
+
+/* CSS to hide the bottom line of visit list data point */
+.dataquery-session-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: start;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    border-bottom: thin dotted black;
+}
+
+.dataquery-session-row:last-child {
+    border-bottom: none;
+}
