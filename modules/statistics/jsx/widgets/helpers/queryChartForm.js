@@ -96,8 +96,7 @@ const QueryChartForm = (props) => {
       }
     } else if (!formElement.includes('date')) {
       normalizedValue = Array.isArray(value) ? value : [value];
-      // Handle clear selection
-      if (normalizedValue.includes('__clear__')) {
+      if (normalizedValue.length === 0) {
         normalizedValue = undefined;
       }
     }
@@ -120,7 +119,6 @@ const QueryChartForm = (props) => {
     setFormDataObj({});
   };
 
-  const clearSelection = t('-- Clear Selection --', {ns: 'statistics'});
   return (
     <FormElement
       Module ={props.Module}
@@ -138,8 +136,7 @@ const QueryChartForm = (props) => {
               {t('Project', {ns: 'loris', count: 1})}</label>
             <SelectElement
               name ='selectedProjects'
-              options ={{__clear__: clearSelection,
-                ...options.projects}}
+              options ={options.projects}
               multiple ={true}
               emptyOption ={false}
               value ={formDataObj['selectedProjects'] || []}
@@ -161,8 +158,7 @@ const QueryChartForm = (props) => {
               display: 'block'}}>{t('Cohort', {ns: 'loris', count: 1})}</label>
             <SelectElement
               name ='selectedCohorts'
-              options ={{__clear__: clearSelection,
-                ...options.cohorts}}
+              options ={options.cohorts}
               multiple ={true}
               emptyOption ={false}
               value ={formDataObj['selectedCohorts'] || []}
@@ -184,7 +180,7 @@ const QueryChartForm = (props) => {
               display: 'block'}}>{t('Site', {ns: 'loris', count: 1})}</label>
             <SelectElement
               name ='selectedSites'
-              options ={{__clear__: clearSelection, ...options.sites}}
+              options ={options.sites}
               multiple ={true}
               emptyOption ={false}
               value ={formDataObj['selectedSites'] || []}
@@ -206,11 +202,9 @@ const QueryChartForm = (props) => {
               display: 'block'}}>{t('Visit Label', {ns: 'loris'})}</label>
             <SelectElement
               name ='selectedVisits'
-              options ={{__clear__: clearSelection,
-                ...options.visits}}
+              options ={options.visits}
               multiple ={true}
               emptyOption ={false}
-              pinnedOption ='__clear__'
               value ={formDataObj['selectedVisits'] || []}
               onUserInput ={(name, value) => {
                 setFormData(name, value);
@@ -233,8 +227,7 @@ const QueryChartForm = (props) => {
             </label>
             <SelectElement
               name ='selectedParticipantStatus'
-              options ={{__clear__: clearSelection,
-                ...options.participantStatus}}
+              options ={options.participantStatus}
               multiple ={true}
               emptyOption ={false}
               value ={formDataObj['selectedParticipantStatus'] || []}

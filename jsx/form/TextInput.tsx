@@ -1,6 +1,7 @@
 import React, {forwardRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useFieldControl} from 'jsx/form/Field';
+import FieldOutline from 'jsx/form/FieldOutline';
 import './TextInput.css';
 
 type TextInputProps = Omit<
@@ -79,15 +80,19 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
     return (
       <div className={classes.join(' ')}>
         {label && (
-          <fieldset className="loris-text-input-outline" aria-hidden="true">
-            <legend className={raised ? '' : 'closed'}>
-              <span>{label}</span>
-            </legend>
-          </fieldset>
+          <FieldOutline
+            label={label}
+            raised={raised}
+            focused={focused}
+            filled={filled}
+            invalid={!!control['aria-invalid']}
+          />
         )}
         {label && (
           <span
-            className={'loris-text-input-label' + (raised ? ' raised' : '')}
+            className={'loris-field-label'
+              + (raised ? ' raised' : '')
+              + (focused ? ' focused' : '')}
           >
             {label}
           </span>

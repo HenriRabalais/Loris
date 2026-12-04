@@ -73,18 +73,22 @@ why it is disabled.
 
 ## Controls
 
-Buttons, text inputs and toggles are React components that draw themselves from the
-tokens. `Form.js`'s `ButtonElement`, `CTA`, `TextboxElement` and `CheckboxElement`
-render them inside the form layout; outside a form they are used directly.
+Buttons, text inputs, toggles and selects are React components that draw themselves
+from the tokens. `Form.js`'s `ButtonElement`, `CTA`, `TextboxElement`,
+`CheckboxElement` and a `SelectElement` holding several values render them inside the
+form layout; outside a form they are used directly.
 
 | Component | Use |
 |---|---|
 | `jsx/Button.tsx` | `display="primary"` for the action a page encourages, `secondary` for an ordinary one, `quiet` for one drawn as text beside another, `danger` for one that destroys something |
 | `jsx/form/TextInput.tsx` | A single line of text. `search` adds a magnifier while it is empty and a clear control once it is not |
 | `jsx/form/Toggle.tsx` | `display="switch"` for a setting that takes effect when it changes, `checkbox` for a choice submitted with a form |
+| `jsx/form/Select.tsx` | One value or several from a list. `display="names"` lists the chosen values, `tags` draws them as tags, `count` says how many are chosen; `appearance="button"` draws it as a quiet toolbar button |
 
 A field holding a value keeps its border in `--field-border-filled`, the colour of a
-focused field, so a form shows which fields are filled.
+focused field, so a form shows which fields are filled. A field's label can sit inside
+its border and rise onto the top edge once it holds a value; `jsx/form/FieldOutline.tsx`
+draws that border for any control.
 
 ## Motion
 
