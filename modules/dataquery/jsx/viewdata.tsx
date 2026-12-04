@@ -567,7 +567,7 @@ function ViewData(props: {
       }
     />
   );
-  return <div>
+  return <div className="dataquery-view-container">
     <SelectElement
       name='headerdisplay'
       options={{

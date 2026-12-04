@@ -485,7 +485,7 @@ class DataTable extends Component {
               onClick={() => {
                 this.setSortColumn(i);
               }}>
-              {this.props.fields[i].label}
+              <div className="header-text">{this.props.fields[i].label}</div>
             </th>
           );
         } else {
@@ -493,7 +493,7 @@ class DataTable extends Component {
             <th key={'th_col_' + colIndex} onClick={() => {
               this.setSortColumn(i);
             }}>
-              {this.props.fields[i].label}
+              <div className="header-text">{this.props.fields[i].label}</div>
             </th>
           );
         }
