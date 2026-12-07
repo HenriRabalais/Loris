@@ -13,6 +13,7 @@ import TextareaInput from 'jsx/form/TextareaInput';
 import NumberInput from 'jsx/form/NumberInput';
 import Button from 'jsx/Button';
 import TextInput from 'jsx/form/TextInput';
+import Select from 'jsx/form/Select';
 import {withTranslation} from 'react-i18next';
 
 /**
@@ -456,7 +457,8 @@ SearchableDropdown.defaultProps = {
 
 /**
  * Select Component
- * React wrapper for a simple or 'multiple' <select> element.
+ * React wrapper for a <select> element, or for a Select when the selection
+ * holds several values.
  */
 export class SelectElement extends Component {
   /**
@@ -503,23 +505,51 @@ export class SelectElement extends Component {
    * @param {object} e - Event
    */
   handleChange(e) {
-    let value = null;
-    let options = e.target.options;
-    const numOfOptions = options.length;
+    this.props.onUserInput(this.props.name, e.target.value);
+  }
 
-    // Multiple values
-    if (this.props.multiple) {
-      value = [];
-      for (let i = 0, l = numOfOptions; i < l; i++) {
-        if (options[i].selected) {
-          value.push(options[i].value);
-        }
-      }
-    } else {
-      value = e.target.value;
+  /**
+   * Renders a multiple selection as a Select in the form row.
+   *
+   * @return {JSX} - React markup for the component
+   */
+  renderMultiple() {
+    const options = this.props.options;
+    let order = null;
+    if (this.props.sortByValue) {
+      order = Object.keys(options).sort((a, b) =>
+        options[a] < options[b] ? -1 : (options[a] > options[b] ? 1 : 0)
+      );
     }
-
-    this.props.onUserInput(this.props.name, value);
+    const pinned = this.props.pinnedOption;
+    if (pinned && options.hasOwnProperty(pinned)) {
+      order = order || Object.keys(options);
+      order = [pinned, ...order.filter((option) => option !== pinned)];
+    }
+    const value = this.props.value;
+    return (
+      <Field
+        id={this.props.id}
+        label={this.props.label || undefined}
+        required={this.props.required}
+        disabled={this.props.disabled}
+        errorMessage={this.props.errorMessage}
+        labelPlacementTop={this.props.labelPlacementTop}
+        noMargins={this.props.noMargins}
+      >
+        <Select
+          name={this.props.name}
+          options={options}
+          value={Array.isArray(value) ? value : (value ? [value] : [])}
+          groups={order ? [{label: '', options: order}] : undefined}
+          disabledOptions={Object.keys(this.props.disabledOptions)}
+          placeholder={this.props.placeholder}
+          onChange={(values) => this.props.onUserInput(
+            this.props.name, values
+          )}
+        />
+      </Field>
+    );
   }
 
   /**
@@ -528,6 +558,9 @@ export class SelectElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    if (this.props.multiple) {
+      return this.renderMultiple();
+    }
     let sortByValue = this.props.sortByValue;
     let options = this.props.options;
     let disabledOptions = this.props.disabledOptions;
@@ -601,8 +634,7 @@ export class SelectElement extends Component {
       </option>);
     }
 
-    // Default to empty string for regular select and to empty array for 'multiple' select
-    const value = this.props.value || (this.props.multiple ? [] : '');
+    const value = this.props.value || '';
 
     // Label prop needs to be provided to render label
     // (including empty label i.e. <SelectElement label='' />)
@@ -631,7 +663,6 @@ export class SelectElement extends Component {
         <div className={inputClass}>
           <select
             name={this.props.name}
-            multiple={this.props.multiple}
             className="form-control"
             id={this.props.id}
             value={value}

@@ -96,6 +96,7 @@ used directly.
 |---|---|---|
 | `jsx/Button.tsx` | `ButtonElement`, `CTA` | An action. Its `display` sets how much weight it carries beside the others on the page |
 | `jsx/form/TextInput.tsx` | `TextboxElement` | A single line of text. `search` adds a magnifier while it is empty and a clear control once it is not |
+| `jsx/form/Select.tsx` | `SelectElement` holding several values | One value or several from a list, shown as names, tags or a count, or drawn as a quiet toolbar button |
 
 A field holding a value keeps its border in `--field-border-filled`. A field's label can sit inside
 its border and rise onto the top edge once it holds a value; `jsx/form/FieldOutline.tsx`

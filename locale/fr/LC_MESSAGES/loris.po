@@ -676,3 +676,30 @@ msgstr "Impossible de téléverser le fichier"
 
 msgid "Registration Cohort"
 msgstr "Cohorte d’inscription"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Select all"
+msgstr "Tout sélectionner"
+
+msgid "Deselect all"
+msgstr "Tout désélectionner"
+
+msgid "All ({{total}})"
+msgstr "Tout ({{total}})"
+
+msgid "{{selected}} of {{total}}"
+msgstr "{{selected}} sur {{total}}"
+
+msgid "{{selected}} of {{total}} selected"
+msgstr "{{selected}} sur {{total}} sélectionnés"
+
+msgid "+{{hidden}} more"
+msgstr "+{{hidden}} de plus"
+
+msgid "Select {{marked}}"
+msgstr "Sélectionner {{marked}}"
+
+msgid "Deselect {{marked}}"
+msgstr "Désélectionner {{marked}}"

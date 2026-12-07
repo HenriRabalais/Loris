@@ -1,0 +1,372 @@
+/**
+ * Select styles. Values come from htdocs/css/tokens.css.
+ */
+
+.loris-select {
+    position: relative;
+    display: flex;
+}
+
+/* The control lifts rather than the list: a z-index on the list only ranks it
+   inside this element's own stacking context. */
+.loris-select.open {
+    z-index: 1001;
+}
+
+/* The trigger and the search box draw their own fields rather than borrowing
+   .form-control. */
+.loris-select-trigger,
+.loris-select-search {
+    font-family: var(--font-family);
+    font-size: var(--font-size);
+    color: var(--text);
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+}
+
+.loris-select-trigger:focus-visible,
+.loris-select-search:focus {
+    outline: 0;
+    border-color: var(--field-border-focus);
+    box-shadow: var(--field-shadow-focus);
+}
+
+.loris-select-trigger {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height);
+    padding: var(--field-padding);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    line-height: var(--line-height);
+    text-align: left;
+    box-shadow: var(--field-shadow);
+    cursor: pointer;
+}
+
+/* A field holding a selection keeps the focus colour, so a form shows at a
+   glance which fields are filled. */
+.loris-select.filled .loris-select-trigger {
+    border-color: var(--field-border-filled);
+}
+
+.loris-select .loris-select-trigger[aria-invalid="true"] {
+    border-color: var(--danger-border);
+}
+
+.loris-select-trigger:disabled {
+    background: var(--surface-sunken);
+    cursor: not-allowed;
+}
+
+/* With a label, the outline draws the field and the trigger gives up its border
+   and shadow. Nothing cuts a shadow the way the legend cuts the border, so it
+   would draw a hairline across the label. */
+.loris-select:has(.loris-field-outline) .loris-select-trigger {
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.loris-select-value {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.loris-select-names {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.loris-select-placeholder {
+    color: var(--text-muted);
+}
+
+/* Tags stay on one line. A long name is cut short inside its tag, and the count
+   of the rest keeps its full width. */
+.loris-select-tags {
+    display: flex;
+    gap: var(--space-xs);
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* A tag is a settled choice, so it takes the selected colour. */
+.loris-select-tag {
+    min-width: 0;
+    padding: 1px var(--space-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--primary-strong);
+    background: var(--state-selected);
+    border: 1px solid var(--primary-border);
+    border-radius: var(--radius-sm);
+}
+
+.loris-select-tag.muted {
+    flex: none;
+    color: var(--text-muted);
+    background: var(--surface-sunken);
+    border-color: var(--border-subtle);
+}
+
+/* A badge keeps its place at the right whatever the selection says. */
+.loris-select-indicators {
+    flex: none;
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.loris-select-caret {
+    top: 0;
+    font-size: var(--font-size-xs);
+    color: var(--text-muted);
+    transition: transform var(--duration-fast) var(--ease);
+}
+
+.loris-select.open .loris-select-caret {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loris-select-caret {
+        transition: none;
+    }
+}
+
+/* The clear control sits inside the field, before the caret. It is a sibling of
+   the trigger rather than inside it, since a button can't hold a button. */
+.loris-select-clear {
+    position: absolute;
+    top: 0;
+    right: calc(var(--control-height) - var(--space-md));
+    z-index: 1;
+    height: 100%;
+    padding: 0 var(--space-xs);
+    border: 0;
+    background: none;
+    color: var(--text-faint);
+    cursor: pointer;
+}
+
+.loris-select-clear:hover,
+.loris-select-clear:focus-visible {
+    color: var(--primary-strong);
+}
+
+/* Room left of the caret for the clear control, so the selection never runs
+   under it. */
+.loris-select.has-clear .loris-select-indicators {
+    padding-left: var(--control-height);
+}
+
+/* Takes no room and can't be reached, but a form's required check still finds
+   it and is shown along the field's lower edge. */
+.loris-select-required {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* The list floats over the page, placed against its control by
+   useFloatingPanel, so a scrolling container never clips it. It is as wide as
+   its options need, and never narrower than its field. */
+.loris-select-panel {
+    position: fixed;
+    z-index: 1000;
+    width: max-content;
+    min-width: max(180px, var(--loris-field-width, 0px));
+    max-width: min(360px, 90vw);
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-overlay);
+
+    /* It can open from inside a header or a label, so it sets its own text
+       rather than inheriting theirs. */
+    color: var(--text);
+    font-weight: normal;
+    line-height: normal;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+}
+
+.loris-select-search {
+    display: block;
+    width: calc(100% - 2 * var(--space-md));
+    height: var(--control-height-sm);
+    margin: var(--space-md) var(--space-md) var(--space-xs);
+    padding: var(--space-xs) var(--space-lg);
+}
+
+/* Rows run edge to edge, as in a menu, and take no text selection while a run
+   is dragged. */
+.loris-select-list {
+    max-height: 220px;
+    overflow-y: auto;
+    user-select: none;
+}
+
+.loris-select-group {
+    position: sticky;
+    top: 0;
+    padding: 7px var(--space-lg) 3px;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-faint);
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.loris-select-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin: 0;
+    padding: var(--space-xs) var(--space-md);
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.loris-select-option:hover {
+    background: var(--state-hover);
+}
+
+/* Qualified by type to outrank bootstrap's top margin on checkboxes. The box
+   centres on the label's capitals, which sit above the middle of its line. */
+.loris-select-option input[type="checkbox"] {
+    position: relative;
+    top: -1px;
+    margin: 0;
+    accent-color: var(--primary);
+}
+
+/* A single selection marks the chosen row instead of drawing a radio, and an
+   icon-only button keeps its label for assistive technology. */
+.loris-select-option input[type="radio"],
+.loris-select.icon-only .loris-select-button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* The chosen row takes the selected colour, one step up from hover. */
+.loris-select-option.chosen {
+    color: var(--primary-strong);
+    font-weight: 600;
+    background: var(--state-selected);
+    box-shadow: inset 2px 0 0 var(--state-selected-solid);
+}
+
+/* The run a drag is sweeping over. These rows aren't chosen: they are what the
+   buttons below act on, so they take the active colour. */
+.loris-select-option.marked {
+    background: var(--state-active);
+    box-shadow: inset 2px 0 0 var(--state-active-solid);
+}
+
+.loris-select-option.disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.loris-select-option.disabled:hover {
+    background: none;
+}
+
+.loris-select-empty {
+    padding: var(--space-md) var(--space-lg);
+    color: var(--text-muted);
+}
+
+.loris-select-counts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-xs) var(--space-md);
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* Select all and Deselect all sit in the counts line as quiet text actions. */
+.loris-select-link {
+    padding: 2px var(--space-xs);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+    color: var(--primary);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.loris-select-link:hover,
+.loris-select-link:focus-visible {
+    color: var(--primary-strong);
+    background: var(--state-hover);
+}
+
+/* While a run is marked, the actions take its colour, since they act on it. */
+.loris-select-link.targeted,
+.loris-select-link.targeted:hover,
+.loris-select-link.targeted:focus-visible {
+    color: var(--text);
+    background: var(--state-active);
+}
+
+/* A caller's footer runs the full width on its own ground, so it reads as a
+   footer rather than as more of the list. */
+.loris-select-footer {
+    padding: var(--space-md);
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--border);
+}
+
+/* Identifiers are set in the monospace. A count such as "All (354)" is not one
+   of them. */
+.loris-select.mono .loris-select-option,
+.loris-select.mono .loris-select-names,
+.loris-select.mono .loris-select-tag {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+}
+
+/* The button appearance: a quiet toolbar button naming the label and the
+   selection, opening the same list. */
+.loris-select.as-button {
+    display: inline-flex;
+}
+
+.loris-select-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.loris-select-button-value {
+    color: var(--text);
+}
