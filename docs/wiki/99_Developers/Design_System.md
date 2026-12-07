@@ -95,6 +95,17 @@ used directly.
 | Component | `Form.js` elements | Use |
 |---|---|---|
 | `jsx/Button.tsx` | `ButtonElement`, `CTA` | An action. Its `display` sets how much weight it carries beside the others on the page |
+| `jsx/form/TextInput.tsx` | `TextboxElement` | A single line of text. `search` adds a magnifier while it is empty and a clear control once it is not |
+
+A field holding a value keeps its border in `--field-border-filled`. A field's label can sit inside
+its border and rise onto the top edge once it holds a value; `jsx/form/FieldOutline.tsx`
+draws that border for any control.
+
+## Motion
+
+`--duration-fast` and `--ease` time a small change in place, such as a field's label
+rising. Under `prefers-reduced-motion: reduce`, the transition is turned off and the
+change happens at once.
 
 ## Fonts
 
