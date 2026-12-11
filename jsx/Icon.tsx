@@ -1,10 +1,12 @@
 import React from 'react';
 import {
-  ArrowUp, ArrowUpRight, Brain, CalendarDays, Check, ChevronDown, ChevronLeft,
+  ArrowUp, ArrowUpRight, Brain, CalendarDays, ChartColumnStacked, Check,
+  ChevronDown, ChevronLeft,
   ChevronRight,
   ChevronUp, ChevronsRight, CircleHelp, Columns3, Download,
   EllipsisVertical, FlaskConical,
-  Funnel, IdCard, Layers, MapPin, Plus, RotateCcw, Save, Search,
+  Funnel, IdCard, Layers, LoaderCircle, MapPin, Plus, RotateCcw, Save,
+  Search,
   User, UserPlus, Users, X,
 } from 'lucide-react';
 import './Icon.css';
@@ -13,6 +15,7 @@ const glyphs = {
   add: Plus,
   addPerson: UserPlus,
   calendar: CalendarDays,
+  chart: ChartColumnStacked,
   check: Check,
   chevronDown: ChevronDown,
   chevronLeft: ChevronLeft,
@@ -28,6 +31,7 @@ const glyphs = {
   group: Layers,
   help: CircleHelp,
   idCard: IdCard,
+  loading: LoaderCircle,
   open: ArrowUpRight,
   study: Brain,
   people: Users,
