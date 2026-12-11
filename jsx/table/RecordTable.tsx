@@ -90,6 +90,9 @@ export type TableAction = {
   place?: 'title' | 'start',
   // Shown before the label
   icon?: IconName,
+  // A count shown in a badge after the label, such as how many items the
+  // button's panel holds
+  count?: number,
 };
 
 export type RecordAction<R> = {

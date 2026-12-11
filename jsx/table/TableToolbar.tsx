@@ -194,6 +194,7 @@ function TableToolbar<R>(props: {
               {action.label}
             </span>
             : action.label}
+          {!!action.count && <span className="rt-badge">{action.count}</span>}
         </Button>
       </span>
     );
