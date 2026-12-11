@@ -511,6 +511,18 @@
     cursor: pointer;
 }
 
+/* Cut a label too long for its column */
+.rt-sort {
+    max-width: 100%;
+}
+
+.rt-sort-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .rt-sort:hover,
 .rt-sorted .rt-sort {
     color: var(--text);
@@ -730,6 +742,10 @@
 
 .rt-table thead tr.rt-band-row th {
     box-sizing: border-box;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     height: 32px;
     padding: 0 var(--space-xl);
     border-bottom: 1px solid var(--border-subtle);

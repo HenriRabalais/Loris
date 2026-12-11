@@ -51,6 +51,8 @@ export type Column<R, V = unknown> = {
   groupable?: boolean,
   sticky?: boolean,
   group?: string,
+  // The column's name in the CSV, its label by default
+  exportLabel?: string,
   // Shows the value as a tag: true for a neutral one, or each value's tone.
   tag?: boolean | {[value: string]: TagTone},
   // The page a value opens, when it has one
@@ -889,7 +891,12 @@ function RecordTable<R>(props: Props<R>) {
             <tr className="rt-band-row" aria-rowindex={1}>
               {leadCells > 0 && <th colSpan={leadCells} />}
               {groupBands.map((band, i) => (
-                <th key={i} colSpan={band.span} className="rt-band">
+                <th
+                  key={i}
+                  colSpan={band.span}
+                  className="rt-band"
+                  title={band.label}
+                >
                   {band.label}
                 </th>
               ))}
@@ -968,9 +975,9 @@ function RecordTable<R>(props: Props<R>) {
                   >
                     {column.description
                       ? <Tooltip content={column.description}>
-                        <span>{column.label}</span>
+                        <span className="rt-sort-label">{column.label}</span>
                       </Tooltip>
-                      : <span>{column.label}</span>}
+                      : <span className="rt-sort-label">{column.label}</span>}
                     <span className={'rt-sort-icon'
                       + (key && !key.ascending ? ' rt-sort-down' : '')}>
                       <Icon name="sort" />

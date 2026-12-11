@@ -1,4 +1,4 @@
-/* Keep the table tall with few rows, so the side panel has room */
-.dq-workspace .rt-content {
-    min-height: max(480px, calc(100vh - 260px));
+/* Field names are long, so their labels take more of the side panel */
+.dq-workspace {
+    --field-list-label-width: fit-content(60%);
 }

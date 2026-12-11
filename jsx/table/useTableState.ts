@@ -546,8 +546,8 @@ export function useTableState<R>(
         (column) => displayOf(column, column.value(record), record)
       )),
       // A grouped column's label only makes sense under its group
-      headers: visibleColumns.map((column) => column.group
-        ? column.group + ': ' + column.label : column.label),
+      headers: visibleColumns.map((column) => column.exportLabel
+        ?? (column.group ? column.group + ': ' + column.label : column.label)),
     });
   };
 
