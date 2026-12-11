@@ -854,11 +854,11 @@ msgstr ""
 msgid "No queries here yet."
 msgstr ""
 
-msgid "Answers as text"
-msgstr ""
-
 msgid "Answers as codes"
 msgstr ""
 
 msgid "Data Query Tool"
+msgstr ""
+
+msgid "Saved queries"
 msgstr ""

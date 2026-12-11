@@ -2,3 +2,23 @@
 .dq-workspace .rt-record-fields {
     --field-list-label-width: min(60%, 16em);
 }
+
+/* The view options under the row layouts */
+.dq-view-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+/* The toolbar holds more buttons than most tables, so its buttons show as
+   icons from a wider table on */
+@container (max-width: 1100px) {
+    .dq-workspace .rt-toolbar .rt-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}

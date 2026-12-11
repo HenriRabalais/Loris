@@ -432,27 +432,23 @@ function ViewData(props: {
             setVisitOrganization(chosen[0] as VisitOrgType);
           }
         }}
-      />
-      <Select
-        appearance="button"
-        multiple={false}
-        options={{
-          labels: t('Answers as text', {ns: 'dataquery'}),
-          values: t('Answers as codes', {ns: 'dataquery'}),
-        }}
-        value={[enumDisplay === EnumDisplayTypes.EnumLabel
-          ? 'labels'
-          : 'values']}
-        onChange={(chosen) => setEnumDisplay(chosen[0] === 'values'
-          ? EnumDisplayTypes.EnumValue
-          : EnumDisplayTypes.EnumLabel)}
-      />
-      <Toggle
-        name="emptycandidates"
-        checked={showEmptyCandidates || !hasNonCandidateFields}
-        disabled={!hasNonCandidateFields}
-        onChange={setShowEmptyCandidates}
-        label={t('Candidates with no data', {ns: 'dataquery'})}
+        footer={<div className="dq-view-options">
+          <Toggle
+            name="answercodes"
+            checked={enumDisplay === EnumDisplayTypes.EnumValue}
+            onChange={(codes) => setEnumDisplay(codes
+              ? EnumDisplayTypes.EnumValue
+              : EnumDisplayTypes.EnumLabel)}
+            label={t('Answers as codes', {ns: 'dataquery'})}
+          />
+          <Toggle
+            name="emptycandidates"
+            checked={showEmptyCandidates || !hasNonCandidateFields}
+            disabled={!hasNonCandidateFields}
+            onChange={setShowEmptyCandidates}
+            label={t('Candidates with no data', {ns: 'dataquery'})}
+          />
+        </div>}
       />
     </>}
   />;

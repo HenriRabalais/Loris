@@ -129,6 +129,7 @@ function QueryWorkspace(props: {
         {ns: 'dataquery', count: props.fields.length}),
       title: t('Fields', {ns: 'dataquery'}),
       icon: 'columns',
+      quiet: true,
       /**
        * Opens the field browser in the side panel
        */
@@ -140,6 +141,8 @@ function QueryWorkspace(props: {
         ? t('Query ({{count}})', {ns: 'dataquery', count: conditions})
         : t('Query', {ns: 'dataquery'}),
       title: t('Query', {ns: 'dataquery'}),
+      icon: 'people',
+      quiet: true,
       /**
        * Opens the query's conditions in the side panel
        */
@@ -147,8 +150,11 @@ function QueryWorkspace(props: {
     },
     {
       name: 'saved',
-      label: t('Queries', {ns: 'dataquery'}),
-      title: t('Queries', {ns: 'dataquery'}),
+      label: t('Saved queries', {ns: 'dataquery'}),
+      title: t('Saved queries', {ns: 'dataquery'}),
+      icon: 'save',
+      quiet: true,
+      start: true,
       /**
        * Opens the saved queries; loading one puts it on the page and runs it
        *
