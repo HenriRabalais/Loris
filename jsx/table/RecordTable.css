@@ -1463,6 +1463,17 @@ body:has(.rt-fill) .navbar {
     flex-shrink: 1;
 }
 
+/* Buttons at the toolbar's start keep their width */
+.rt-toolbar > .rt-heading:has(> .rt-start-actions) {
+    flex-shrink: 0;
+}
+
+.rt-start-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
 .rt-toolbar .rt-tabs {
     flex-wrap: nowrap;
     align-self: stretch;

@@ -82,6 +82,11 @@ export type TableAction = {
   title?: string,
   show?: boolean,
   primary?: boolean,
+  // Whether the button is plain, like Search and Filters, showing only its
+  // icon when the toolbar is narrow
+  quiet?: boolean,
+  // Whether the button goes at the toolbar's start, where the view tabs are
+  start?: boolean,
   // Shown before the label
   icon?: IconName,
 };

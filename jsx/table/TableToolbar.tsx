@@ -148,21 +148,42 @@ function TableToolbar<R>(props: {
     }
   });
 
-  const actionButtons = props.actions.length > 0 && (
+  /**
+   * Renders a table action as a button
+   *
+   * @param action - the action
+   */
+  const actionButton = (action: TableAction) => {
+    let display: 'primary' | 'secondary' | 'quiet' = 'secondary';
+    if (action.primary) {
+      display = 'primary';
+    } else if (action.quiet) {
+      display = 'quiet';
+    }
+    return (
+      <span key={action.name} className={`action-${action.name}`}>
+        <Button
+          display={display}
+          aria-label={action.quiet ? action.label : undefined}
+          onClick={() => action.renderForm
+            ? props.onAction(action.name)
+            : action.onClick?.()}
+        >
+          {action.icon && <Icon name={action.icon} />}
+          {action.quiet
+            ? <span className="rt-label" aria-hidden="true">
+              {action.label}
+            </span>
+            : action.label}
+        </Button>
+      </span>
+    );
+  };
+  const startActions = props.actions.filter((action) => action.start);
+  const endActions = props.actions.filter((action) => !action.start);
+  const actionButtons = endActions.length > 0 && (
     <div className="rt-actions">
-      {props.actions.map((action) => (
-        <span key={action.name} className={`action-${action.name}`}>
-          <Button
-            display={action.primary ? 'primary' : 'secondary'}
-            onClick={() => action.renderForm
-              ? props.onAction(action.name)
-              : action.onClick?.()}
-          >
-            {action.icon && <Icon name={action.icon} />}
-            {action.label}
-          </Button>
-        </span>
-      ))}
+      {endActions.map(actionButton)}
     </div>
   );
 
@@ -198,6 +219,11 @@ function TableToolbar<R>(props: {
       <div className="rt-toolbar">
         <div className="rt-heading">
           {props.viewTabs !== false && <ViewTabs state={state} />}
+          {startActions.length > 0 && (
+            <div className="rt-start-actions">
+              {startActions.map(actionButton)}
+            </div>
+          )}
         </div>
         {props.selection || <>
           {searchOpen || keyword ? (
