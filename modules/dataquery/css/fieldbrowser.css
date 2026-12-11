@@ -1,74 +1,20 @@
 /* The field browser in the results table's side panel */
 .dq-fb {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
     min-height: 100%;
 }
 
-.dq-fb-tabs {
-    display: flex;
-    gap: var(--space-lg);
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.dq-fb-tabs button {
-    padding: var(--space-sm) 0;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    cursor: pointer;
-}
-
-.dq-fb-tabs button[aria-selected="true"] {
-    border-bottom-color: var(--primary);
-    color: var(--text);
-}
-
-.dq-fb-count {
-    margin-left: var(--space-xs);
-    padding: 0 var(--space-sm);
-    border-radius: var(--radius-sm);
-    background: var(--surface-sunken);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-}
-
-.dq-fb-body {
-    flex: 1 1 auto;
-}
-
-.dq-fb-add,
-.dq-fb-selected {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
-}
-
 .dq-fb-find {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-sm);
-}
-
-.dq-fb-visits {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
 }
 
-.dq-fb-visits-choice {
+.dq-fb-tools {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-sm);
-}
-
-.dq-fb-visits-choice > :first-child {
-    flex: 1 1 auto;
-    min-width: 0;
+    min-height: 32px;
 }
 
 .dq-fb-note {
@@ -77,18 +23,59 @@
     font-size: var(--font-size-sm);
 }
 
-.dq-fb-list-head {
+.dq-fb-card-note {
+    padding: var(--space-lg) var(--space-xl);
+}
+
+.dq-fb-card-body {
+    padding: var(--space-sm) var(--space-xl) var(--space-md);
+}
+
+.dq-fb-card-tools {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-sm);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
 }
 
-.dq-fb-list-head > span {
-    margin-right: auto;
+.dq-fb-card-tools > :only-child:is(button) {
+    margin-left: auto;
 }
 
+.dq-fb .rt-record-card-count {
+    white-space: nowrap;
+}
+
+/* A field's button to add or remove it, and its visits once it is added */
+.dq-fb-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dq-fb-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-xs);
+    margin: 0 calc(-1 * var(--space-sm));
+}
+
+.dq-fb-row + .dq-fb-row {
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* An added field is a selected row: tinted, with a bar along its edge */
+.dq-fb-row:has(.dq-fb-field.on) {
+    background: var(--state-selected);
+    box-shadow: inset 3px 0 0 var(--state-selected-solid);
+}
+
+.dq-fb-row .dq-fb-field {
+    padding: var(--space-sm);
+}
+
+/* A list of fields to pick from, as when adding a condition */
 .dq-fb-list {
     margin: 0;
     padding: 0;
@@ -116,10 +103,6 @@
 
 .dq-fb-field:hover {
     background: var(--state-hover);
-}
-
-.dq-fb-field.on {
-    background: var(--state-selected);
 }
 
 .dq-fb-mark {
@@ -172,35 +155,9 @@
     overflow-wrap: anywhere;
 }
 
-.dq-fb-desc {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    overflow-wrap: anywhere;
-}
-
 .dq-fb-where {
     color: var(--text-faint);
     font-size: var(--font-size-xs);
-}
-
-.dq-fb-chosen {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: start;
-    gap: var(--space-sm);
-    padding: var(--space-sm) var(--space-xs);
-    background: var(--surface);
-    cursor: grab;
-}
-
-.dq-fb-chosen.dragging {
-    opacity: 0.5;
-}
-
-/* The visits take the row's width, so their list opens inside the panel */
-.dq-fb-chosen-visits {
-    grid-column: 1;
-    cursor: auto;
 }
 
 .dq-fb-footer {
@@ -209,7 +166,8 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--space-sm);
-    padding: var(--space-md) 0;
+    margin: 0 calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg));
+    padding: var(--space-md) var(--space-lg);
     border-top: 1px solid var(--border-subtle);
     background: var(--surface);
 }

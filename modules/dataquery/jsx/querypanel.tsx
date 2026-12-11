@@ -446,11 +446,18 @@ function QueryPanel(props: {
         <Button display="quiet"
           title={t('Cancel', {ns: 'loris'})}
           aria-label={t('Cancel', {ns: 'loris'})}
-          onClick={() => setAdding(null)}>
+          onClick={() => {
+            // A group made only to hold this condition goes with it
+            if (path.length > 0
+              && groupAt(props.query, path).group.length === 0) {
+              edit((root) => removeAt(root, path));
+            }
+            setAdding(null);
+          }}>
           <Icon name="close" />
         </Button>
       </div>
-      <ul className="dq-fb-list">
+      {matches.length > 0 && <ul className="dq-fb-list">
         {matches.slice(0, SHOWN).map((f) => <li
           key={f.module + '/' + f.category + '/' + f.field}>
           <button type="button" className="dq-fb-field"
@@ -462,7 +469,7 @@ function QueryPanel(props: {
             />
           </button>
         </li>)}
-      </ul>
+      </ul>}
       {matches.length > SHOWN && <p className="dq-fb-note">
         {t('Showing {{shown}} of {{count}}. Search to narrow the list.', {
           ns: 'dataquery', shown: SHOWN, count: matches.length,
@@ -521,8 +528,7 @@ function QueryPanel(props: {
     (dict.visits || []).forEach((v) => {
       visitOptions[v] = v;
     });
-    return <div className={'dq-qp-term'
-      + (termComplete(term) ? '' : ' incomplete')}>
+    return <div className="dq-qp-term">
       <div className="dq-qp-term-head">
         <FieldText
           description={stripHTML(dict.description)}
@@ -568,9 +574,6 @@ function QueryPanel(props: {
       {dict.cardinality === 'many' && <p className="dq-fb-note">
         {t('A candidate can have several values here; the condition '
           + 'holds when at least one of them does.', {ns: 'dataquery'})}
-      </p>}
-      {!termComplete(term) && <p className="dq-qp-needs">
-        {t('Needs a value.', {ns: 'dataquery'})}
       </p>}
     </div>;
   };
@@ -635,7 +638,12 @@ function QueryPanel(props: {
           {t('Condition', {ns: 'dataquery'})}
         </Button>
         <Button display="quiet"
-          onClick={() => edit((root) => groupAt(root, path).addGroup())}>
+          onClick={() => {
+            // A new group opens with its search, so it never sits empty
+            edit((root) => groupAt(root, path).addGroup());
+            setSearch('');
+            setAdding([...path, group.group.length].join('.'));
+          }}>
           <Icon name="add" />
           {t('Group', {ns: 'dataquery'})}
         </Button>
@@ -660,7 +668,10 @@ function QueryPanel(props: {
 
   return <div className="dq-fb dq-qp rt-panel-cards">
     <div className="dq-qp-intro">
-      <p className="dq-qp-count" aria-live="polite">{countText}</p>
+      <p className={'dq-qp-count' + (count === null ? ' pending' : '')}
+        aria-live="polite">
+        {countText}
+      </p>
       <p className="rt-panel-note">
         {t('Conditions choose which candidates the query returns. To narrow '
           + 'the rows already shown, use Filters.', {ns: 'dataquery'})}

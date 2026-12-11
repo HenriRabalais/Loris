@@ -265,6 +265,8 @@ function useDataOrganization(
  *                                    when the visits shown can differ
  * @param {TableAction[]} props.actions - the record table's own actions
  * @param {ReactNode} props.tabs - tabs shown at the toolbar's start
+ * @param {function} props.onReorder - called with the fields in the order
+ *                                     the user moved the columns to
  * @returns {React.ReactElement} - The ViewData tab
  */
 function ViewData(props: {
@@ -277,6 +279,7 @@ function ViewData(props: {
     queryFields?: APIQueryField[],
     actions?: TableAction[],
     tabs?: ReactNode,
+    onReorder?: (fields: APIQueryField[]) => void,
 }) {
   const {t} = props;
   const [visitOrganization, setVisitOrganization]
@@ -421,9 +424,28 @@ function ViewData(props: {
     crosssection: t('One row per visit', {ns: 'dataquery'}),
     longitudinal: t('Visits as columns', {ns: 'dataquery'}),
   };
+  /**
+   * Puts the fields in the order of the columns the user moved
+   *
+   * @param {string[]} order - the columns' names in their new order
+   * @returns {void}
+   */
+  const onColumnMove = (order: string[]) => {
+    /**
+     * Where a field's first column is. A field's columns are named after
+     * it, one for each visit when the visits are columns.
+     *
+     * @param {APIQueryField} field - the field
+     * @returns {number} - the column's position
+     */
+    const at = (field: APIQueryField) => order.findIndex((name) =>
+      name === fieldId(field) || name.startsWith(fieldId(field) + '@'));
+    props.onReorder?.([...props.fields].sort((a, b) => at(a) - at(b)));
+  };
   return <ResultsTable
     actions={props.actions}
     tabs={props.tabs}
+    onColumnMove={onColumnMove}
     visitOrganization={visitOrganization}
     headers={done ? organizedData.headers : []}
     rows={rows}
@@ -1022,6 +1044,8 @@ function keyByCandidate(
  * @param {ReactNode} props.tabs - tabs shown at the toolbar's start
  * @param {boolean} props.idle - whether no query has run yet, so the table
  *                               shows the fields' columns and no rows
+ * @param {function} props.onColumnMove - called with the columns' names when
+ *                                        the user moves one
  * @returns {React.ReactElement} - the table
  */
 function ResultsTable(props: {
@@ -1040,6 +1064,7 @@ function ResultsTable(props: {
   actions?: TableAction[],
   tabs?: ReactNode,
   idle?: boolean,
+  onColumnMove?: (order: string[]) => void,
 }) {
   const {t} = useTranslation('dataquery');
   const laid = useMemo(() => {
@@ -1149,6 +1174,7 @@ function ResultsTable(props: {
     controls={props.controls}
     actions={props.actions}
     tabs={props.tabs}
+    onColumnMove={props.onColumnMove}
     emptyMessage={props.emptyMessage}
     filtersNote={t('Filters narrow the rows already shown, without running '
       + 'the query again. To choose which candidates the query returns, use '

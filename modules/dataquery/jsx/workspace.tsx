@@ -333,6 +333,10 @@ function QueryWorkspace(props: {
         categories={props.categories}
         fulldictionary={props.fulldictionary}
         onRun={props.onRun}
+        onReorder={(shown) => props.onSetQuery([
+          ...shown,
+          ...props.fields.filter((field) => !among(field, shown)),
+        ], props.filters)}
       />}
   </div>;
 }

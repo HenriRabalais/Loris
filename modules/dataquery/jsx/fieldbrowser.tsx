@@ -5,6 +5,7 @@ import Textbox from 'jsx/Textbox';
 import Toggle from 'jsx/Toggle';
 import Button from 'jsx/Button';
 import Icon from 'jsx/Icon';
+import Tooltip from 'jsx/Tooltip';
 import {APIQueryField, FullDictionary, FieldDictionary} from './types';
 import {stripHTML, shortName} from './getdictionarydescription';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
@@ -86,21 +87,18 @@ export function useDictionaryFields(
 }
 
 /**
- * The field browser in the results table's side panel. Fields are found by
- * searching every loaded module, or by choosing a category, and are added or
- * removed with one click. The selected fields keep their order and their
- * visits.
+ * The field browser in the results table's side panel: one card for each
+ * category, such as an instrument, that opens to list its fields with a
+ * checkbox each. A search or the chosen-only switch narrows every card at
+ * once. Each chosen visit field has its own visits, and a card can set the
+ * visits of all its chosen fields together.
  *
  * @param {object} props - React props
  * @param {CategoriesAPIReturn} props.categories - every module and category
  * @param {FullDictionary} props.fulldictionary - the modules loaded so far
  * @param {APIQueryField[]} props.selected - the selected fields
- * @param {string[]} props.allVisits - every visit of the study
- * @param {string[]} props.defaultVisits - the visits new fields get, when
- *                                         they are limited
- * @param {function} props.onChangeDefaultVisits - sets the visits new fields get
  * @param {function} props.setSelected - sets the selected fields
- * @param {ReactNode} props.footer - shown below the lists, such as a button
+ * @param {ReactNode} props.footer - shown below the cards, such as a button
  *                                   to run the query
  * @returns {React.ReactElement} - the field browser
  */
@@ -108,18 +106,14 @@ function FieldBrowser(props: {
   categories: CategoriesAPIReturn,
   fulldictionary: FullDictionary,
   selected: APIQueryField[],
-  allVisits: string[],
-  defaultVisits: string[],
-  onChangeDefaultVisits: (visits: string[]) => void,
   setSelected: (fields: APIQueryField[]) => void,
   footer?: ReactNode,
 }) {
   const {t} = useTranslation('dataquery');
-  const [tab, setTab] = useState<'add' | 'selected'>('add');
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
-  const [limitVisits, setLimitVisits] = useState(false);
-  const [dragging, setDragging] = useState<number | null>(null);
+  const [onlyChosen, setOnlyChosen] = useState(false);
+  // The cards opened by hand
+  const [opened, setOpened] = useState<Set<string>>(new Set());
 
   const modules = Object.keys(props.categories.modules);
   const loaded = modules.filter((m) => props.fulldictionary[m]).length;
@@ -128,32 +122,36 @@ function FieldBrowser(props: {
     props.categories,
     props.fulldictionary
   );
+  const byCard = useMemo(() => {
+    const cards = new Map<string, DictionaryField[]>();
+    everyField.forEach((f) => {
+      const key = f.module + '/' + f.category;
+      cards.set(key, [...(cards.get(key) || []), f]);
+    });
+    return cards;
+  }, [everyField]);
 
   const needle = search.trim().toLowerCase();
-  const matches = everyField.filter((f) => {
-    if (category !== '' && f.module + '/' + f.category !== category) {
-      return false;
-    }
-    return needle === ''
-      || f.field.toLowerCase().includes(needle)
-      || f.dict.description.toLowerCase().includes(needle);
-  });
-  const browsing = needle !== '' || category !== '';
+  const narrowing = needle !== '' || onlyChosen;
 
   /**
-   * The visits a field gets when it is added
+   * Whether a field is selected
    *
-   * @param {FieldDictionary} dict - the field's dictionary
-   * @returns {string[]|undefined} - the visits, or none for a candidate field
+   * @param {FieldKey} f - the field
+   * @returns {boolean} - true if it is
    */
-  const visitsFor = (dict: FieldDictionary): string[] | undefined => {
-    if (dict.scope !== 'session' || !dict.visits) {
-      return undefined;
-    }
-    return limitVisits
-      ? dict.visits.filter((v) => props.defaultVisits.includes(v))
-      : [...dict.visits];
-  };
+  const isChosen = (f: FieldKey) => props.selected.some((s) => sameField(s, f));
+
+  /**
+   * Whether the search and the chosen-only switch leave a field in its card
+   *
+   * @param {DictionaryField} f - the field
+   * @returns {boolean} - true if it stays
+   */
+  const shows = (f: DictionaryField) => (!onlyChosen || isChosen(f))
+    && (needle === ''
+      || f.field.toLowerCase().includes(needle)
+      || f.dict.description.toLowerCase().includes(needle));
 
   /**
    * The dictionary of a selected field, if its module has loaded
@@ -166,119 +164,234 @@ function FieldBrowser(props: {
     || null;
 
   /**
+   * The visits a field gets when it is added: those its card's chosen
+   * fields share, or else every visit
+   *
+   * @param {DictionaryField} f - the field
+   * @returns {string[]|undefined} - the visits, or none for a candidate field
+   */
+  const visitsFor = (f: DictionaryField): string[] | undefined => {
+    if (f.dict.scope !== 'session' || !f.dict.visits) {
+      return undefined;
+    }
+    const kept = props.selected
+      .filter((s) => s.module === f.module && s.category === f.category
+        && s.visits)
+      .map((s) => JSON.stringify(s.visits));
+    if (kept.length > 0 && kept.every((v) => v === kept[0])) {
+      const shared: string[] = JSON.parse(kept[0]);
+      return f.dict.visits.filter((v) => shared.includes(v));
+    }
+    return [...f.dict.visits];
+  };
+
+  /**
+   * Adds fields that are not selected yet
+   *
+   * @param {DictionaryField[]} fields - the fields
+   * @returns {void}
+   */
+  const add = (fields: DictionaryField[]) => props.setSelected([
+    ...props.selected,
+    ...fields.filter((f) => !isChosen(f)).map((f) => ({
+      module: f.module,
+      category: f.category,
+      field: f.field,
+      visits: visitsFor(f),
+    })),
+  ]);
+
+  /**
    * Adds a field, or removes it if it is already selected
    *
    * @param {DictionaryField} f - the field
    * @returns {void}
    */
   const toggle = (f: DictionaryField) => {
-    if (props.selected.some((s) => sameField(s, f))) {
+    if (isChosen(f)) {
       props.setSelected(props.selected.filter((s) => !sameField(s, f)));
     } else {
-      props.setSelected([...props.selected, {
-        module: f.module,
-        category: f.category,
-        field: f.field,
-        visits: visitsFor(f.dict),
-      }]);
+      add([f]);
     }
   };
 
   /**
-   * Adds every field the list shows
+   * Sets the visits of selected fields, each keeping only the visits it has
    *
-   * @returns {void}
-   */
-  const addShown = () => {
-    const toAdd = matches
-      .filter((f) => !props.selected.some((s) => sameField(s, f)))
-      .map((f) => ({
-        module: f.module,
-        category: f.category,
-        field: f.field,
-        visits: visitsFor(f.dict),
-      }));
-    props.setSelected([...props.selected, ...toAdd]);
-  };
-
-  /**
-   * Removes every field the list shows
-   *
-   * @returns {void}
-   */
-  const removeShown = () => props.setSelected(props.selected.filter(
-    (s) => !matches.some((f) => sameField(s, f))
-  ));
-
-  /**
-   * Gives every selected visit field the visits new fields get
-   *
-   * @returns {void}
-   */
-  const applyVisits = () => props.setSelected(props.selected.map((s) => {
-    const dict = dictOf(s);
-    if (!dict || dict.scope !== 'session' || !dict.visits) {
-      return s;
-    }
-    return {
-      ...s,
-      visits: dict.visits.filter((v) => props.defaultVisits.includes(v)),
-    };
-  }));
-
-  /**
-   * Sets the visits of one selected field
-   *
-   * @param {number} i - the field's position
+   * @param {function} which - picks the fields to change
    * @param {string[]} visits - the visits
    * @returns {void}
    */
-  const setVisits = (i: number, visits: string[]) => {
-    const next = [...props.selected];
-    next[i] = {...next[i], visits};
-    props.setSelected(next);
-  };
+  const setVisits = (
+    which: (field: APIQueryField) => boolean,
+    visits: string[],
+  ) => props.setSelected(props.selected.map((s) => {
+    const dict = dictOf(s);
+    if (!which(s) || !dict || dict.scope !== 'session' || !dict.visits) {
+      return s;
+    }
+    return {...s, visits: dict.visits.filter((v) => visits.includes(v))};
+  }));
 
   /**
-   * Moves the dragged field to a new position
+   * Opens or folds a card
    *
-   * @param {number} to - the position it lands on
+   * @param {string} key - the card's module and category
    * @returns {void}
    */
-  const moveTo = (to: number) => {
-    if (dragging === null || dragging === to) {
-      return;
+  const toggleCard = (key: string) => setOpened((was) => {
+    const now = new Set(was);
+    if (now.has(key)) {
+      now.delete(key);
+    } else {
+      now.add(key);
     }
-    const next = [...props.selected];
-    const [moved] = next.splice(dragging, 1);
-    next.splice(to, 0, moved);
-    setDragging(to);
-    props.setSelected(next);
+    return now;
+  });
+
+  /**
+   * The menu that sets the visits of one field, or of a card's fields
+   *
+   * @param {string[]} options - the visits to choose from
+   * @param {string[]} value - the visits chosen
+   * @param {function} onChange - called with the visits chosen
+   * @returns {React.ReactElement} - the menu
+   */
+  const visitsMenu = (
+    options: string[],
+    value: string[],
+    onChange: (visits: string[]) => void,
+  ) => <Select
+    appearance="button"
+    display="count"
+    mono
+    options={Object.fromEntries(options.map((v) => [v, v]))}
+    value={value}
+    label={t('Visits', {ns: 'loris'})}
+    searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
+    selectLabel={t('Select All', {ns: 'dataquery'})}
+    deselectLabel={t('Deselect All', {ns: 'dataquery'})}
+    onChange={onChange}
+  />;
+
+  /**
+   * A category's card, with its fields when it is open
+   *
+   * @param {string} module - the category's module
+   * @param {string} category - the category
+   * @param {string} label - the category's name
+   * @returns {React.ReactElement|null} - the card
+   */
+  const card = (module: string, category: string, label: string) => {
+    const key = module + '/' + category;
+    const fields = byCard.get(key) || [];
+    const shown = fields.filter(shows);
+    if (narrowing && shown.length === 0) {
+      return null;
+    }
+    const open = narrowing || opened.has(key);
+    /**
+     * Whether a selected field is one of this card's
+     *
+     * @param {APIQueryField} s - the field
+     * @returns {boolean} - true if it is
+     */
+    const inCard = (s: APIQueryField) => s.module === module
+      && s.category === category;
+    const chosen = props.selected.filter(inCard);
+    const visitDicts = chosen.map(dictOf).filter((d): d is FieldDictionary =>
+      !!d && d.scope === 'session' && !!d.visits);
+    const cardVisits = Array.from(new Set(
+      visitDicts.flatMap((d) => d.visits || [])));
+    const cardChosenVisits = Array.from(new Set(chosen.flatMap((s) => {
+      const dict = dictOf(s);
+      return dict?.scope === 'session' ? (s.visits || dict.visits || []) : [];
+    })));
+    return <section key={key} className="rt-panel-card">
+      <div className="rt-record-card-head rt-panel-card-head">
+        <h4 className="rt-panel-card-title">{label}</h4>
+        {chosen.length > 0 && <span className="rt-record-card-count">
+          {fields.length > 0
+            ? t('{{chosen}} of {{total}}',
+              {ns: 'dataquery', chosen: chosen.length, total: fields.length})
+            : chosen.length}
+        </span>}
+        {chosen.length > 0 && <Tooltip
+          content={t('Remove these fields', {ns: 'dataquery'})}>
+          <Button display="quiet"
+            aria-label={t('Remove the fields of {{label}}',
+              {ns: 'dataquery', label})}
+            onClick={() => props.setSelected(
+              props.selected.filter((s) => !inCard(s)))}>
+            <Icon name="reset" />
+          </Button>
+        </Tooltip>}
+        {!narrowing && <Button display="quiet"
+          aria-label={open
+            ? t('Hide {{label}}', {ns: 'loris', label})
+            : t('Show {{label}}', {ns: 'loris', label})}
+          aria-expanded={open}
+          onClick={() => toggleCard(key)}>
+          <Icon name={open ? 'chevronUp' : 'chevronDown'} />
+        </Button>}
+      </div>
+      {open && (fields.length === 0
+        ? <p className="dq-fb-note dq-fb-card-note">
+          {t('Loading the fields…', {ns: 'dataquery'})}
+        </p>
+        : <div className="dq-fb-card-body">
+          {(cardVisits.length > 0 || shown.some((f) => !isChosen(f)))
+            && <div className="dq-fb-card-tools">
+              {cardVisits.length > 0 && visitsMenu(cardVisits,
+                cardChosenVisits, (visits) => setVisits(inCard, visits))}
+              {shown.some((f) => !isChosen(f)) && <Button display="quiet"
+                onClick={() => add(shown)}>
+                {t('Add all', {ns: 'dataquery'})}
+              </Button>}
+            </div>}
+          <ul className="dq-fb-rows">
+            {shown.slice(0, SHOWN).map((f) => {
+              const on = isChosen(f);
+              const s = on
+                ? props.selected.find((field) => sameField(field, f))
+                : undefined;
+              const visits = f.dict.scope === 'session' && f.dict.visits
+                ? f.dict.visits : null;
+              return <li key={f.field} className="dq-fb-row">
+                <button type="button"
+                  className={'dq-fb-field' + (on ? ' on' : '')}
+                  aria-pressed={on}
+                  onClick={() => toggle(f)}>
+                  <span className="dq-fb-mark">
+                    <Icon name={on ? 'check' : 'add'} />
+                  </span>
+                  <FieldText
+                    description={stripHTML(f.dict.description)}
+                    name={shortName(f.category, f.field)}
+                  />
+                </button>
+                {s && visits && visitsMenu(visits, s.visits || visits,
+                  (chosenVisits) => setVisits(
+                    (field) => sameField(field, f), chosenVisits))}
+              </li>;
+            })}
+          </ul>
+          {shown.length > SHOWN && <p className="dq-fb-note">
+            {t('Showing {{shown}} of {{count}}. Search to narrow the list.', {
+              ns: 'dataquery', shown: SHOWN, count: shown.length,
+            })}
+          </p>}
+        </div>)}
+    </section>;
   };
 
-  const categoryOptions: {[key: string]: string} = {};
-  const categoryGroups: {label: string, options: string[]}[] = [];
-  Object.entries(props.categories.categories).forEach(([module, cats]) => {
-    const keys = Object.entries(cats).map(([cat, label]) => {
-      categoryOptions[module + '/' + cat] = label as string;
-      return module + '/' + cat;
-    });
-    if (keys.length > 0) {
-      categoryGroups.push({
-        label: props.categories.modules[module],
-        options: keys,
-      });
-    }
-  });
-  const visitOptions: {[visit: string]: string} = {};
-  props.allVisits.forEach((v) => {
-    visitOptions[v] = v;
-  });
-  const sessionSelected = props.selected.filter(
-    (s) => dictOf(s)?.scope === 'session'
-  ).length;
+  const cards = Object.entries(props.categories.categories).flatMap(
+    ([module, cats]) => Object.entries(cats).map(
+      ([category, label]) => card(module, category, label as string)
+    )
+  ).filter((c) => c !== null);
 
-  const addTab = <div className="dq-fb-add">
+  return <div className="dq-fb rt-panel-cards">
     <div className="dq-fb-find">
       <Textbox search
         value={search}
@@ -287,185 +400,34 @@ function FieldBrowser(props: {
         placeholder={t('Name or description', {ns: 'dataquery'})}
         clearLabel={t('Clear search', {ns: 'dataquery'})}
       />
-      <Select
-        multiple={false}
-        options={categoryOptions}
-        groups={categoryGroups}
-        clearable
-        value={category === '' ? [] : [category]}
-        label={t('Category', {ns: 'dataquery'})}
-        placeholder={t('All categories', {ns: 'dataquery'})}
-        searchPlaceholder={t('Search categories', {ns: 'dataquery'})}
-        clearLabel={t('All categories', {ns: 'dataquery'})}
-        onChange={(chosen) => setCategory(chosen[0] || '')}
-      />
-    </div>
-    <div className="dq-fb-visits">
-      <Toggle
-        name="limitVisits"
-        checked={limitVisits}
-        onChange={setLimitVisits}
-        label={t('Limit new fields to chosen visits', {ns: 'dataquery'})}
-      />
-      {limitVisits && <div className="dq-fb-visits-choice">
-        <Select
-          mono
-          options={visitOptions}
-          value={props.defaultVisits}
-          label={t('Visits for new fields', {ns: 'dataquery'})}
-          searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
-          selectLabel={t('Select All', {ns: 'dataquery'})}
-          deselectLabel={t('Deselect All', {ns: 'dataquery'})}
-          onChange={props.onChangeDefaultVisits}
+      <div className="dq-fb-tools">
+        <Toggle
+          name="onlyChosen"
+          checked={onlyChosen}
+          onChange={setOnlyChosen}
+          label={t('Show only chosen fields', {ns: 'dataquery'})}
         />
-        <Button display="secondary"
-          disabled={sessionSelected === 0}
-          onClick={applyVisits}>
-          {t('Apply to selected fields', {ns: 'dataquery'})}
-        </Button>
-      </div>}
-    </div>
-    {loaded < modules.length && <p className="dq-fb-note" aria-live="polite">
-      {t('Loading fields: {{loaded}} of {{total}} modules', {
-        ns: 'dataquery', loaded, total: modules.length,
-      })}
-    </p>}
-    {browsing ? <>
-      <div className="dq-fb-list-head">
-        <span>
-          {matches.length === 1
-            ? t('1 field', {ns: 'dataquery'})
-            : t('{{count}} fields', {ns: 'dataquery', count: matches.length})}
-        </span>
-        <Button display="quiet" onClick={addShown}>
-          {t('Add all', {ns: 'dataquery'})}
-        </Button>
-        <Button display="quiet" onClick={removeShown}>
-          {t('Remove all', {ns: 'dataquery'})}
-        </Button>
+        {props.selected.length > 0 && <Tooltip
+          content={t('Remove every field', {ns: 'dataquery'})}>
+          <Button display="quiet"
+            aria-label={t('Remove every field', {ns: 'dataquery'})}
+            onClick={() => props.setSelected([])}>
+            <Icon name="reset" />
+          </Button>
+        </Tooltip>}
       </div>
-      <ul className="dq-fb-list">
-        {matches.slice(0, SHOWN).map((f) => {
-          const on = props.selected.some((s) => sameField(s, f));
-          return <li key={f.module + '/' + f.category + '/' + f.field}>
-            <button type="button"
-              className={'dq-fb-field' + (on ? ' on' : '')}
-              aria-pressed={on}
-              onClick={() => toggle(f)}>
-              <span className="dq-fb-mark">
-                <Icon name={on ? 'check' : 'add'} />
-              </span>
-              <span className="dq-fb-text">
-                <span className="dq-fb-name">
-                  {shortName(f.category, f.field)}
-                </span>
-                <span className="dq-fb-desc">
-                  {stripHTML(f.dict.description)}
-                </span>
-                {category === '' && <span className="dq-fb-where">
-                  {categoryOptions[f.module + '/' + f.category]}
-                </span>}
-              </span>
-            </button>
-          </li>;
-        })}
-      </ul>
-      {matches.length > SHOWN && <p className="dq-fb-note">
-        {t('Showing {{shown}} of {{count}}. Search to narrow the list.', {
-          ns: 'dataquery', shown: SHOWN, count: matches.length,
+      {loaded < modules.length && <p className="dq-fb-note" aria-live="polite">
+        {t('Loading fields: {{loaded}} of {{total}} modules', {
+          ns: 'dataquery', loaded, total: modules.length,
         })}
       </p>}
-    </> : <p className="dq-fb-note">
-      {t('Search the fields, or choose a category.', {ns: 'dataquery'})}
+    </div>
+    {cards}
+    {narrowing && cards.length === 0 && <p className="rt-panel-note">
+      {onlyChosen && needle === ''
+        ? t('No fields yet.', {ns: 'dataquery'})
+        : t('No fields match.', {ns: 'dataquery'})}
     </p>}
-  </div>;
-
-  const selectedTab = <div className="dq-fb-selected">
-    <div className="dq-fb-list-head">
-      <span>
-        {t('Drag a field to change its column.', {ns: 'dataquery'})}
-      </span>
-      <Button display="quiet"
-        title={t('Remove every field', {ns: 'dataquery'})}
-        aria-label={t('Remove every field', {ns: 'dataquery'})}
-        disabled={props.selected.length === 0}
-        onClick={() => props.setSelected([])}>
-        <Icon name="close" />
-      </Button>
-    </div>
-    <ul className="dq-fb-list">
-      {props.selected.map((s, i) => {
-        const dict = dictOf(s);
-        const visits = dict?.scope === 'session' && dict.visits
-          ? dict.visits : null;
-        const options: {[visit: string]: string} = {};
-        (visits || []).forEach((v) => {
-          options[v] = v;
-        });
-        return <li key={s.module + '/' + s.category + '/' + s.field}
-          className={'dq-fb-chosen' + (dragging === i ? ' dragging' : '')}
-          draggable
-          onDragStart={() => setDragging(i)}
-          onDragEnter={() => moveTo(i)}
-          onDragOver={(e) => e.preventDefault()}
-          onDragEnd={() => setDragging(null)}>
-          <span className="dq-fb-text">
-            <span className="dq-fb-name">
-              {shortName(s.category, s.field)}
-            </span>
-            <span className="dq-fb-desc">
-              {stripHTML(dict?.description || '')}
-            </span>
-            <span className="dq-fb-where">
-              {categoryOptions[s.module + '/' + s.category]}
-            </span>
-          </span>
-          <Button display="quiet"
-            title={t('Remove {{field}}', {ns: 'dataquery', field: s.field})}
-            aria-label={t('Remove {{field}}',
-              {ns: 'dataquery', field: s.field})}
-            onClick={() => props.setSelected(
-              props.selected.filter((_, j) => j !== i)
-            )}>
-            <Icon name="close" />
-          </Button>
-          {visits && <div className="dq-fb-chosen-visits">
-            <Select
-              mono
-              options={options}
-              value={s.visits || visits}
-              label={t('Visits', {ns: 'loris'})}
-              searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
-              selectLabel={t('Select All', {ns: 'dataquery'})}
-              deselectLabel={t('Deselect All', {ns: 'dataquery'})}
-              onChange={(chosen) => setVisits(i, chosen)}
-            />
-          </div>}
-        </li>;
-      })}
-    </ul>
-    {props.selected.length === 0 && <p className="dq-fb-note">
-      {t('No fields yet.', {ns: 'dataquery'})}
-    </p>}
-  </div>;
-
-  return <div className="dq-fb">
-    <div className="dq-fb-tabs" role="tablist">
-      <button type="button" role="tab"
-        aria-selected={tab === 'add'}
-        onClick={() => setTab('add')}>
-        {t('Add fields', {ns: 'dataquery'})}
-      </button>
-      <button type="button" role="tab"
-        aria-selected={tab === 'selected'}
-        onClick={() => setTab('selected')}>
-        {t('Selected', {ns: 'dataquery'})}
-        <span className="dq-fb-count">{props.selected.length}</span>
-      </button>
-    </div>
-    <div className="dq-fb-body" role="tabpanel">
-      {tab === 'add' ? addTab : selectedTab}
-    </div>
     {props.footer && <div className="dq-fb-footer">{props.footer}</div>}
   </div>;
 }

@@ -83,11 +83,6 @@ function DataQueryApp(props: {
     fulldictionary={fulldictionary}
     selected={selectedFields}
     setSelected={fieldActions.setFields}
-    allVisits={visits.all}
-    defaultVisits={visits.default_}
-    onChangeDefaultVisits={(chosen) => visits.modifyDefault(
-      chosen.map((visit) => ({value: visit, label: visit}))
-    )}
     footer={footer}
   />;
 

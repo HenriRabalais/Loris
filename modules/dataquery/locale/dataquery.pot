@@ -368,7 +368,6 @@ msgstr[1] ""
 msgid "Candidate matches:"
 msgstr ""
 
-
 msgid "Instructions"
 msgstr ""
 
@@ -509,9 +508,6 @@ msgstr ""
 msgid "You may also give a query a name at any time by clicking the icon. This makes it easier to find queries you care about by giving them an easier to remember name that can be used for filtering. When you share a query, the name will be shared along with it."
 msgstr ""
 
-msgid "Category"
-msgstr ""
-
 msgid "Selected Fields"
 msgstr ""
 
@@ -519,9 +515,6 @@ msgid "Available Fields"
 msgstr ""
 
 msgid "Add all"
-msgstr ""
-
-msgid "Remove all"
 msgstr ""
 
 msgid "Filter within category"
@@ -608,18 +601,6 @@ msgstr ""
 msgid "Clear search"
 msgstr ""
 
-msgid "All categories"
-msgstr ""
-
-msgid "Search categories"
-msgstr ""
-
-msgid "Limit new fields to chosen visits"
-msgstr ""
-
-msgid "Visits for new fields"
-msgstr ""
-
 msgid "Search visits"
 msgstr ""
 
@@ -629,40 +610,16 @@ msgstr ""
 msgid "Deselect All"
 msgstr ""
 
-msgid "Apply to selected fields"
-msgstr ""
-
 msgid "Loading fields: {{loaded}} of {{total}} modules"
-msgstr ""
-
-msgid "1 field"
-msgstr ""
-
-msgid "{{count}} fields"
 msgstr ""
 
 msgid "Showing {{shown}} of {{count}}. Search to narrow the list."
 msgstr ""
 
-msgid "Search the fields, or choose a category."
-msgstr ""
-
-msgid "Drag a field to change its column."
-msgstr ""
-
 msgid "Remove every field"
 msgstr ""
 
-msgid "Remove {{field}}"
-msgstr ""
-
 msgid "No fields yet."
-msgstr ""
-
-msgid "Add fields"
-msgstr ""
-
-msgid "Selected"
 msgstr ""
 
 msgid "is"
@@ -704,8 +661,6 @@ msgstr ""
 msgid "A candidate can have several values here; the condition holds when at least one of them does."
 msgstr ""
 
-msgid "Needs a value."
-msgstr ""
 
 msgid "Match"
 msgstr ""
@@ -879,4 +834,22 @@ msgid "Conditions choose which candidates the query returns. To narrow the rows 
 msgstr ""
 
 msgid "Filters narrow the rows already shown, without running the query again. To choose which candidates the query returns, use Conditions."
+msgstr ""
+
+msgid "Show only chosen fields"
+msgstr ""
+
+msgid "{{chosen}} of {{total}}"
+msgstr ""
+
+msgid "Remove these fields"
+msgstr ""
+
+msgid "Remove the fields of {{label}}"
+msgstr ""
+
+msgid "Loading the fields…"
+msgstr ""
+
+msgid "No fields match."
 msgstr ""
