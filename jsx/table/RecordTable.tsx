@@ -172,6 +172,8 @@ type Props<R> = {
   csv?: {filename: string} | false,
   defaultSort?: SortKey[],
   emptyMessage?: string,
+  // Whether the saved views show as tabs above the table
+  viewTabs?: boolean,
 };
 
 /**
@@ -578,6 +580,7 @@ function RecordTable<R>(props: Props<R>) {
       section={props.section}
       onSectionChange={props.onSectionChange}
       controls={props.controls}
+      viewTabs={props.viewTabs !== false}
       columns={columns}
       filters={columns.some((c) => c.filter) && (
         <FiltersButton

@@ -53,6 +53,7 @@ export function ColumnsMenu<R>(props: {
  * @param props.section - the table shown
  * @param props.onSectionChange - called with the table chosen
  * @param props.controls - the module's own controls
+ * @param props.viewTabs - whether the saved views show as tabs
  * @param props.columns - the table's columns
  * @param props.actions - the table's own actions
  * @param props.onAction - opens the form of an action that has one
@@ -68,6 +69,7 @@ function TableToolbar<R>(props: {
   section?: string,
   onSectionChange?: (section: string) => void,
   controls?: ReactNode,
+  viewTabs?: boolean,
   columns: Column<R>[],
   actions: TableAction[],
   onAction: (name: string) => void,
@@ -195,7 +197,7 @@ function TableToolbar<R>(props: {
       </div>
       <div className="rt-toolbar">
         <div className="rt-heading">
-          <ViewTabs state={state} />
+          {props.viewTabs !== false && <ViewTabs state={state} />}
         </div>
         {props.selection || <>
           {searchOpen || keyword ? (
