@@ -87,6 +87,28 @@ function FilterDrawer<R>(props: {
         resetLabel={t('Clear')}
         onChange={(range) => setFilter(column, range)}
       />;
+    case 'number-range': {
+      const range = value || {};
+      return <fieldset className="rt-number-range">
+        <legend>{column.label}</legend>
+        <Textbox
+          name={`${column.name}_min`}
+          label={t('At least')}
+          clearable
+          clearLabel={t('Clear')}
+          value={range.min || ''}
+          onChange={(min) => setFilter(column, {...range, min})}
+        />
+        <Textbox
+          name={`${column.name}_max`}
+          label={t('At most')}
+          clearable
+          clearLabel={t('Clear')}
+          value={range.max || ''}
+          onChange={(max) => setFilter(column, {...range, max})}
+        />
+      </fieldset>;
+    }
     case 'checkbox':
       return <Toggle
         display="checkbox"

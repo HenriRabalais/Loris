@@ -265,6 +265,25 @@
     min-width: 0;
 }
 
+/* Number range filter */
+.rt-number-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.rt-number-range > legend {
+    grid-column: 1 / -1;
+    margin: 0 0 var(--space-xs);
+    border: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
 /* A filter holding a value keeps a primary outline, so the set filters
    stand out from the empty ones. */
 .rt-filter-field-set .loris-textbox-outline,

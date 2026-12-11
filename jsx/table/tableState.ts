@@ -107,7 +107,7 @@ export function filtersFromURL<R>(
       return;
     }
     const key = urlKey(column.name, prefix);
-    if (type === 'date-range') {
+    if (type === 'date-range' || type === 'number-range') {
       const min = params.get(`${key}Min`) || '';
       const max = params.get(`${key}Max`) || '';
       if (min || max) {

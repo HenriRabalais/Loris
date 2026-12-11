@@ -32,7 +32,7 @@ export type ColumnType = 'text' | 'number' | 'date' | 'id' | 'yes-no';
 
 export type ColumnFilter = {
   type: 'text' | 'numeric' | 'select' | 'multiselect' | 'date-range'
-    | 'date' | 'checkbox',
+    | 'number-range' | 'date' | 'checkbox',
   options?: {[key: string]: string},
 };
 
