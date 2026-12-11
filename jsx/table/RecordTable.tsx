@@ -181,6 +181,8 @@ type Props<R> = {
   emptyMessage?: string,
   // Whether the saved views show as tabs above the table
   viewTabs?: boolean,
+  // The module's own tabs, shown after the saved views
+  tabs?: ReactNode,
 };
 
 /**
@@ -588,6 +590,7 @@ function RecordTable<R>(props: Props<R>) {
       onSectionChange={props.onSectionChange}
       controls={props.controls}
       viewTabs={props.viewTabs !== false}
+      tabs={props.tabs}
       columns={columns}
       filters={columns.some((c) => c.filter) && (
         <FiltersButton
