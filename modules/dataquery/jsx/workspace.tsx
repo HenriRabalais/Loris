@@ -5,7 +5,7 @@ import {TableAction} from 'jsx/table/RecordTable';
 import ViewData, {ResultsTable, EnumDisplayTypes} from './viewdata';
 import {APIQueryField, FullDictionary} from './types';
 import {QueryGroup} from './querydef';
-import {queryComplete} from './querypanel';
+import {queryComplete, conditionsIn} from './querypanel';
 import '../css/workspace.css';
 
 type QueryRun = {
@@ -13,22 +13,6 @@ type QueryRun = {
   filters: QueryGroup,
   key: string,
 };
-
-/**
- * Counts the conditions in a group of filters, including those in the groups
- * inside it
- *
- * @param {QueryGroup} group - the group
- * @returns {number} - the number of conditions
- */
-function countConditions(group: QueryGroup): number {
-  return group.group.reduce(
-    (n: number, item) => n + (item instanceof QueryGroup
-      ? countConditions(item)
-      : 1),
-    0
-  );
-}
 
 /**
  * A key that changes whenever the fields or the filters change. The visits
@@ -53,8 +37,7 @@ function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
 /**
  * The data query on one page: the results in the record table, with the
  * field browser in its side panel and the query's actions in its toolbar. A
- * query runs when the user asks for it, since a large one takes several
- * seconds.
+ * query runs only when the user clicks Run query.
  *
  * @param {object} props - React props
  * @param {any} props.t - useTranslation
@@ -96,7 +79,7 @@ function QueryWorkspace(props: {
   const canRun = props.fields.length > 0 && queryComplete(props.filters)
     && (run === null || changed);
 
-  // The last run's fields, with the visits as they are chosen now
+  // The last run's fields, with the visits currently selected
   const shownFields = useMemo(() => run === null ? [] : run.fields.map(
     (field) => {
       const now = props.fields.find((f) => f.module === field.module
@@ -104,7 +87,7 @@ function QueryWorkspace(props: {
       return now ? {...field, visits: now.visits} : field;
     }
   ), [run, props.fields]);
-  const conditions = countConditions(props.filters);
+  const conditions = conditionsIn(props.filters);
 
   /**
    * Runs the query as it stands
@@ -213,7 +196,6 @@ function QueryWorkspace(props: {
       />
       : <ViewData
         t={props.t}
-        compact
         actions={actions}
         fields={shownFields}
         queryFields={run.fields}

@@ -14,7 +14,7 @@ import {useDictionaryFields, DictionaryField} from './fieldbrowser';
 import '../css/fieldbrowser.css';
 import '../css/querypanel.css';
 
-// Where an item sits in the query: its position in each group down to it
+// The path to an item in the query: its position in each group above it
 type Path = number[];
 
 // Operators that compare against nothing
@@ -23,8 +23,8 @@ const NO_VALUE = ['isnull', 'isnotnull', 'exists', 'notexists'];
 // The most fields the condition picker shows at once
 const SHOWN = 50;
 
-// Counts already made this visit, by query, so reopening the panel does
-// not count again
+// Counts already made since the page opened, by query, so reopening the
+// panel shows them at once
 const counted = new Map<string, number>();
 
 /**
@@ -41,6 +41,20 @@ function termComplete(term: QueryTerm): boolean {
     return term.value.length > 0;
   }
   return term.value !== '';
+}
+
+/**
+ * Counts the conditions in a group and in the groups inside it
+ *
+ * @param {QueryGroup} group - the group
+ * @returns {number} - the number of conditions
+ */
+export function conditionsIn(group: QueryGroup | undefined): number {
+  if (!group) {
+    return 0;
+  }
+  return group.group.reduce((n: number, item) => n
+    + (item instanceof QueryGroup ? conditionsIn(item) : 1), 0);
 }
 
 /**
@@ -187,8 +201,8 @@ function ValueInput(props: {
 
 /**
  * The query's conditions in the results table's side panel. Conditions are
- * edited where they are listed, and apply as they change; a group matches
- * when all or any of its conditions do, and groups can sit inside groups.
+ * edited where they are listed, and apply as they change. A group matches
+ * when all or any of its conditions do, and groups can be nested.
  *
  * @param {object} props - React props
  * @param {QueryGroup} props.query - the conditions
@@ -346,13 +360,12 @@ function QueryPanel(props: {
         const bad = rows.findIndex((row) => row.length !== width
           || (width === 2 && !props.allVisits.includes(row[1])));
         if (bad !== -1) {
-          done(t('Line {{line}} is not a {{what}}.', {
-            ns: 'dataquery',
-            line: bad + 1 + (how.header ? 1 : 0),
-            what: width === 2
-              ? t('identifier and a visit', {ns: 'dataquery'})
-              : t('single identifier', {ns: 'dataquery'}),
-          }));
+          const line = bad + 1 + (how.header ? 1 : 0);
+          done(width === 2
+            ? t('Line {{line}} is not an identifier and a visit.',
+              {ns: 'dataquery', line})
+            : t('Line {{line}} is not a single identifier.',
+              {ns: 'dataquery', line}));
           return;
         }
         edit((root) => {

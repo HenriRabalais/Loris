@@ -1,5 +1,4 @@
-/* The data query on one page. The table keeps most of the window's height
-   even with few rows, so the field browser beside it has room. */
+/* Keep the table tall with few rows, so the side panel has room */
 .dq-workspace .rt-content {
     min-height: max(480px, calc(100vh - 260px));
 }

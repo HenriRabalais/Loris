@@ -4,11 +4,9 @@ import {useTranslation} from 'react-i18next';
 
 import fetchDataStream from 'jslib/fetchDataStream';
 
-import DataTable from 'jsx/DataTable';
 import RecordTable, {
   Column, ColumnFilter, ColumnType, TableAction,
 } from 'jsx/table/RecordTable';
-import {SelectElement, CheckboxElement} from 'jsx/Form';
 import Select from 'jsx/Select';
 import Toggle from 'jsx/Toggle';
 import Icon from 'jsx/Icon';
@@ -49,18 +47,6 @@ function cellValue(data: string) {
 }
 
 /**
- * Renders a single table cell value, converting from JSON string to
- * normal string if necessary.
- *
- * @param {object} props - React props
- * @param {string} props.data - The JSON string to display
- * @returns {React.ReactElement} - the Table Cell
- */
-function TableCell(props: {data: string}) {
-  return <td>{cellValue(props.data)}</td>;
-}
-
-/**
  * Joins the values of a cardinality many field into a string, each value
  * prefixed with its key unless the field is a URI or the key is the value
  * itself.
@@ -86,113 +72,6 @@ function joinManyValues(
 enum EnumDisplayTypes {
     EnumLabel,
     EnumValue
-}
-
-/**
- * Returns the value to display for a field.
- *
- * @param {object} props - React props
- * @param {any} props.value - the value to be formatted
- * @param {FieldDictionary} props.dictionary - The field's dictionary
- * @param {EnumDisplayTypes} props.enumDisplay - The format to display enums
- * @returns {React.ReactElement} - the mapped value
- */
-function DisplayValue(props: {
-    value: any,
-    dictionary: FieldDictionary,
-    enumDisplay: EnumDisplayTypes}
-) {
-  let display = props.value;
-  switch (props.enumDisplay) {
-  case EnumDisplayTypes.EnumLabel:
-    if (props.dictionary.labels && props.dictionary.options) {
-      for (let i = 0; i < props.dictionary.options.length; i++) {
-        if (props.dictionary.options[i] == props.value) {
-          display= props.dictionary.labels[i];
-          break;
-        }
-      }
-    }
-    break;
-  }
-
-  if (props.value === true) {
-    return 'True';
-  } else if (props.value === false) {
-    return 'False';
-  }
-
-  if (props.dictionary.type == 'URI') {
-    switch (props.dictionary.cardinality) {
-    case 'many':
-      // Split the string and map to multiple <a> tags
-      const urls = String(props.value).split(';');
-      display = (
-        urls.map((url, i) => (
-          <span key={i}>
-            <a href={url.trim()}>{url.trim()}</a>
-            {i < urls.length - 1 && '; '}
-          </span>
-        ))
-      );
-      break;
-    default:
-      display = (
-        <a href={props.value}>
-          {display}
-        </a>
-      );
-    }
-  }
-  return display;
-}
-
-/**
- * Display a progress bar.
- *
- * @param {object} props - React props
- * @param {string} props.type - the type of progress being displayed
- * @param {number} props.value - The current value
- * @param {number} props.max - The maximum value
- * @returns {React.ReactElement} - The ProgressBar element
- */
-function ProgressBar(props: {type: string, value: number, max: number}) {
-  const {t} = useTranslation('dataquery');
-  switch (props.type) {
-  case 'loading':
-    return (<div>
-      <label htmlFor="loadingprogress">{t('Loading data:',
-        {ns: 'dataquery'})}</label>
-      <progress id="loadingprogress"
-        value={props.max > 0 ? props.value : undefined}
-        max={props.max > 0 ? props.max : undefined}>
-        {t('{{value}} of {{max}} candidates',
-          {ns: 'dataquery', value: props.value, max: props.max})}
-      </progress>
-    </div>);
-  case 'headers':
-    return (<div>
-      <label htmlFor="loadingprogress">{t('Organizing headers:',
-        {ns: 'dataquery'})}</label>
-      <progress id="loadingprogress"
-        value={props.value} max={props.max}>
-        {t('{{value}} of {{max}} columns', {ns: 'dataquery',
-          value: props.value, max: props.max})}
-      </progress>
-    </div>);
-  case 'dataorganization':
-    return (<div>
-      <label htmlFor="loadingprogress">{t('Organizing data:',
-        {ns: 'dataquery'})}</label>
-      <progress id="loadingprogress"
-        value={props.value} max={props.max}>
-        {t('{{value}} of {{max}} columns', {ns: 'dataquery',
-          value: props.value, max: props.max})}
-      </progress>
-    </div>);
-  }
-  return <h2>{t('Invalid progress type: {{type}}', {ns: 'dataquery',
-    type: props.type})}</h2>;
 }
 
 type RunQueryType = {
@@ -381,8 +260,6 @@ function useDataOrganization(
  * @param {function} props.onRun - Callback for when the query is run
  * @param {APIQueryField[]} props.queryFields - The fields the query runs on,
  *                                    when the visits shown can differ
- * @param {boolean} props.compact - Whether the results show in the record
- *                                   table, with its layout in the toolbar
  * @param {TableAction[]} props.actions - the record table's own actions
  * @returns {React.ReactElement} - The ViewData tab
  */
@@ -393,18 +270,13 @@ function ViewData(props: {
     onRun: () => void
     fulldictionary: FullDictionary,
     queryFields?: APIQueryField[],
-    compact?: boolean,
     actions?: TableAction[],
 }) {
   const {t} = props;
   const [visitOrganization, setVisitOrganization]
         = useState<VisitOrgType>('inline');
-  const [headerDisplay, setHeaderDisplay]
-        = useState<HeaderDisplayType>(
-          props.compact ? 'fieldname' : 'fieldnamedesc'
-        );
-  const [enumDisplay, setEnumDisplay]
-        = useState<EnumDisplayTypes>(EnumDisplayTypes.EnumLabel);
+  const headerDisplay: HeaderDisplayType = 'fieldname';
+  const enumDisplay = EnumDisplayTypes.EnumLabel;
   const queryData = useRunQuery(
     props.queryFields || props.fields,
     props.filters,
@@ -420,10 +292,8 @@ function ViewData(props: {
       ? JSON.stringify(props.fields.map((field) => field.visits))
       : '',
   );
-  const [emptyVisits, setEmptyVisits] = useState<boolean>(!props.compact);
   const [showEmptyCandidates, setShowEmptyCandidates]
-        = useState<boolean>(!props.compact);
-  const [tableStyle, setTableStyle] = useState<'record'|'classic'>('record');
+        = useState<boolean>(false);
 
   // Candidate scoped fields are skipped when looking for data, so the filter
   // can only tell rows apart when some other field is selected.
@@ -506,267 +376,66 @@ function ViewData(props: {
     return false;
   };
 
-  if (props.compact) {
-    const done = !queryData.loading && organizedData.status === 'done';
-    // Fetching the rows takes most of the time, laying them out the rest.
-    let progress = 0;
-    if (queryData.loading) {
-      progress = queryData.totalcount
-        ? 90 * queryData.received / queryData.totalcount
-        : 0;
-    } else if (organizedData.status === 'headers') {
-      progress = 90;
-    } else if (organizedData.status === 'data' && queryData.data.length) {
-      progress = 90 + 10 * organizedData.progress / queryData.data.length;
-    }
-    let rows: TableRow[] = [];
-    if (done) {
-      rows = (showEmptyCandidates || !hasNonCandidateFields)
-        ? organizedData.data
-        : organizedData.data.filter(rowHasData);
-    }
-    const layouts = {
-      inline: t('One row per candidate', {ns: 'dataquery'}),
-      crosssection: t('One row per visit', {ns: 'dataquery'}),
-      longitudinal: t('Visits as columns', {ns: 'dataquery'}),
-    };
-    return <ResultsTable
-      actions={props.actions}
-      visitOrganization={visitOrganization}
-      headers={done ? organizedData.headers : []}
-      rows={rows}
-      fields={props.fields}
-      fulldictionary={props.fulldictionary}
-      emptyVisits={false}
-      enumDisplay={enumDisplay}
-      loading={!done}
-      progress={done ? undefined : progress}
-      emptyMessage={hasNonCandidateFields && !showEmptyCandidates
-        ? t('No candidates have data in these fields.', {ns: 'dataquery'})
-        : t('No candidates match the query.', {ns: 'dataquery'})}
-      controls={<>
-        <Select
-          appearance="button"
-          multiple={false}
-          icon={<Icon name="calendar" />}
-          options={layouts}
-          value={[visitOrganization]}
-          onChange={(chosen) => {
-            if (chosen.length > 0) {
-              setVisitOrganization(chosen[0] as VisitOrgType);
-            }
-          }}
-        />
-        <Toggle
-          name="emptycandidates"
-          checked={showEmptyCandidates || !hasNonCandidateFields}
-          disabled={!hasNonCandidateFields}
-          onChange={setShowEmptyCandidates}
-          label={t('Candidates with no data', {ns: 'dataquery'})}
-        />
-      </>}
-    />;
-  }
-
-  let queryTable;
+  const done = !queryData.loading && organizedData.status === 'done';
+  // Fetching the rows takes most of the time, so it fills the first 90% of
+  // the progress bar and laying them out fills the rest.
+  let progress = 0;
   if (queryData.loading) {
-    queryTable = <ProgressBar
-      type='loading'
-      value={queryData.received}
-      max={queryData.totalcount} />;
-  } else {
-    switch (organizedData['status']) {
-    case null:
-      return queryTable = <h2>{t('Query not yet run')}</h2>;
-    case 'headers':
-      queryTable = <ProgressBar
-        type='headers'
-        value={organizedData.progress}
-        max={props.fields.length} />;
-      break;
-    case 'data':
-      queryTable = <ProgressBar
-        type='dataorganization'
-        value={organizedData.progress}
-        max={queryData.data.length} />;
-      break;
-    case 'done':
-      try {
-        // Filter out empty candidates if toggle is off. In Cross-sectional
-        // mode each row is a single visit, so this also drops empty visits.
-        const filteredData = (showEmptyCandidates || !hasNonCandidateFields)
-          ? organizedData.data
-          : organizedData.data.filter(rowHasData);
-
-        if (filteredData.length === 0) {
-          queryTable = (
-            <div className='alert alert-info no-result-found-panel'>
-              <strong>{t('No result found.', {ns: 'loris'})}</strong>
-            </div>
-          );
-        } else if (tableStyle === 'record' && visitOrganization !== 'raw') {
-          queryTable = <ResultsTable
-            key={visitOrganization + headerDisplay}
-            visitOrganization={visitOrganization}
-            headers={organizedData.headers}
-            rows={filteredData}
-            fields={props.fields}
-            fulldictionary={props.fulldictionary}
-            emptyVisits={emptyVisits}
-            enumDisplay={enumDisplay}
-          />;
-        } else {
-          queryTable = <DataTable
-            key={String(showEmptyCandidates)}
-            rowNumLabel={t('Row Number')}
-            fields={organizedData.headers.map(
-              (val: string) => {
-                return {show: true, label: val};
-              })
-            }
-            data={filteredData}
-            getMappedCell={
-              organizedMapper(
-                visitOrganization,
-                props.fields,
-                props.fulldictionary,
-              )
-            }
-            getFormattedCell={
-              organizedFormatter(
-                queryData.data,
-                visitOrganization,
-                props.fields,
-                props.fulldictionary,
-                emptyVisits,
-                enumDisplay,
-                props.t
-              )
-            }
-            hide={
-              {
-                rowsPerPage: false,
-                defaultColumn: true,
-                downloadCSV: visitOrganization == 'inline',
-              }
-            }
-          />;
-        }
-      } catch (e) {
-        // OrganizedMapper/Formatter can throw an error
-        // before the loading is complete
-        return <div>{t('Loading...', {ns: 'loris'})}</div>;
-      }
-      break;
-    default:
-      throw new Error('Unhandled organization status');
-    }
+    progress = queryData.totalcount
+      ? 90 * queryData.received / queryData.totalcount
+      : 0;
+  } else if (organizedData.status === 'headers') {
+    progress = 90;
+  } else if (organizedData.status === 'data' && queryData.data.length) {
+    progress = 90 + 10 * organizedData.progress / queryData.data.length;
   }
-
-  const emptyVisitsCheckbox = visitOrganization === 'inline' ? (
-    <CheckboxElement
-      name="emptyvisits"
-      value={emptyVisits}
-      label={t('Display empty visits?', {ns: 'dataquery'})}
-      onUserInput={
-        (name: string, value: boolean) =>
-          setEmptyVisits(value)
-      }
-    />
-  ) : null;
-
-  const emptyCandidatesCheckbox = (
-    <CheckboxElement
-      name="emptycandidates"
-      value={showEmptyCandidates || !hasNonCandidateFields}
-      disabled={!hasNonCandidateFields}
-      label={t('Show candidates with no data', {ns: 'dataquery'})}
-      onUserInput={
-        (name: string, value: boolean) =>
-          setShowEmptyCandidates(value)
-      }
-    />
-  );
-  return <div className="dataquery-view-container">
-    <div>
-      <SelectElement
-        name='tablestyle'
-        options={{
-          'record': t('Record table (trial)', {ns: 'dataquery'}),
-          'classic': t('Classic table', {ns: 'dataquery'}),
-        }}
-        label={t('Table', {ns: 'dataquery'})}
-        value={tableStyle}
+  let rows: TableRow[] = [];
+  if (done) {
+    rows = (showEmptyCandidates || !hasNonCandidateFields)
+      ? organizedData.data
+      : organizedData.data.filter(rowHasData);
+  }
+  const layouts = {
+    inline: t('One row per candidate', {ns: 'dataquery'}),
+    crosssection: t('One row per visit', {ns: 'dataquery'}),
+    longitudinal: t('Visits as columns', {ns: 'dataquery'}),
+  };
+  return <ResultsTable
+    actions={props.actions}
+    visitOrganization={visitOrganization}
+    headers={done ? organizedData.headers : []}
+    rows={rows}
+    fields={props.fields}
+    fulldictionary={props.fulldictionary}
+    emptyVisits={false}
+    enumDisplay={enumDisplay}
+    loading={!done}
+    progress={done ? undefined : progress}
+    emptyMessage={hasNonCandidateFields && !showEmptyCandidates
+      ? t('No candidates have data in these fields.', {ns: 'dataquery'})
+      : t('No candidates match the query.', {ns: 'dataquery'})}
+    controls={<>
+      <Select
+        appearance="button"
         multiple={false}
-        emptyOption={false}
-        onUserInput={
-          (name: string, value: 'record'|'classic') => setTableStyle(value)
-        }
-        sortByValue={false}
-      />
-      <SelectElement
-        name='headerdisplay'
-        options={{
-          'fieldname': t('Field Name'),
-          'fielddesc': t('Field Description'),
-          'fieldnamedesc': t('Field Name: Field Description'),
-        }}
-        label={t('Header Display Format')}
-        value={headerDisplay}
-        multiple={false}
-        emptyOption={false}
-        onUserInput={
-          (name: string, value: HeaderDisplayType) =>
-            setHeaderDisplay(value)
-        }
-        sortByValue={false}
-      />
-      <SelectElement
-        name='visitorganization'
-        options={{
-          'crosssection': t('Rows (Cross-sectional)', {ns: 'dataquery'}),
-          'longitudinal': t('Columns (Longitudinal)', {ns: 'dataquery'}),
-          'inline': t('Inline values (no download)', {ns: 'dataquery'}),
-          'raw': t('Raw JSON (debugging only)', {ns: 'dataquery'}),
-        }}
-        label={t('Display visits as', {ns: 'dataquery'})}
-        value={visitOrganization}
-        multiple={false}
-        emptyOption={false}
-        onUserInput={
-          (name: string, value: VisitOrgType) =>
-            setVisitOrganization(value)
-        }
-        sortByValue={false}
-      />
-      <SelectElement
-        name='enumdisplay'
-        options={{
-          'labels': t('Label', {ns: 'dataquery', count: 99}),
-          'values': t('Value', {ns: 'dataquery', count: 99}),
-        }}
-        label={t('Display options as', {ns: 'dataquery'})}
-        value={enumDisplay == EnumDisplayTypes.EnumLabel
-          ? 'labels'
-          : 'values'}
-        multiple={false}
-        emptyOption={false}
-        onUserInput={
-          (name: string, value: string) => {
-            if (value == 'labels') {
-              setEnumDisplay(EnumDisplayTypes.EnumLabel);
-            } else {
-              setEnumDisplay(EnumDisplayTypes.EnumValue);
-            }
+        icon={<Icon name="calendar" />}
+        options={layouts}
+        value={[visitOrganization]}
+        onChange={(chosen) => {
+          if (chosen.length > 0) {
+            setVisitOrganization(chosen[0] as VisitOrgType);
           }
-        }
-        sortByValue={false}
+        }}
       />
-      {emptyCandidatesCheckbox}
-      {emptyVisitsCheckbox}
-    </div>
-    {queryTable}
-  </div>;
+      <Toggle
+        name="emptycandidates"
+        checked={showEmptyCandidates || !hasNonCandidateFields}
+        disabled={!hasNonCandidateFields}
+        onChange={setShowEmptyCandidates}
+        label={t('Candidates with no data', {ns: 'dataquery'})}
+      />
+    </>}
+  />;
 }
 
 /**
@@ -911,60 +580,6 @@ function organizeData(
   }
 }
 
-/**
- * Return a cell formatter specific to the options chosen for a CSV
- *
- * @param {string} visitOrganization - The visit organization
- *                                     option selected
- * @param {array} fields - The fields selected
- * @param {array} dict - The full dictionary
- * @returns {function} - the appropriate column formatter for this data organization
- */
-function organizedMapper(
-  visitOrganization: VisitOrgType,
-  fields: APIQueryField[],
-  dict: FullDictionary
-) {
-  switch (visitOrganization) {
-  case 'raw':
-    return (fieldlabel: string, value: string|null): string => {
-      if (value === null) {
-        return '';
-      }
-      return value;
-    };
-  case 'crosssection':
-    return (fieldlabel: string, value: string|null): string => {
-      if (value === null) {
-        return '';
-      }
-
-      return cellValue(value);
-    };
-  case 'longitudinal':
-    return (label: string,
-      value: string|null,
-      row: TableRow,
-      headers: string[],
-      fieldNo: number): (string|null)[]|string|null => {
-      if (value === null) {
-        return '';
-      }
-      const cells = expandLongitudinalCells(value, fieldNo, fields, dict);
-      if (cells === null) {
-        return null;
-      }
-      return cells.map( (cell: LongitudinalExpansion): string => {
-        if (cell.value === null) {
-          return '';
-        }
-        return cellValue(cell.value);
-      });
-    };
-  default: return (): string => 'error';
-  }
-}
-
 type LongitudinalExpansion = {
     value: string|null,
     dictionary: FieldDictionary
@@ -1070,339 +685,6 @@ function expandLongitudinalCells(
   }
 }
 
-/**
- * Return a cell formatter specific to the options chosen
- *
- * @param {array} resultData - The result of the query
- * @param {string} visitOrganization - The visit organization
- *                                     option selected
- * @param {array} fields - The fields selected
- * @param {array} dict - The full dictionary
- * @param {boolean} displayEmptyVisits -  Whether visits with
- *                                        no data should be displayed
- * @param {EnumDisplayTypes} enumDisplay -  The format to display
- *                                          enum values
- * @param {any} t - useTranslation
- *
- * @returns {function} - the appropriate column formatter for
-                         this data organization
- */
-function organizedFormatter(
-  resultData: string[][],
-  visitOrganization: VisitOrgType,
-  fields: APIQueryField[],
-  dict: FullDictionary,
-  displayEmptyVisits: boolean,
-  enumDisplay: EnumDisplayTypes,
-  t: any,
-) {
-  let callback;
-  switch (visitOrganization) {
-  case 'raw':
-    /**
-     * Callback to return the raw JSON data as returned by the API, in
-     * table form for the DataTable
-     *
-     * @param {string} label - The table header
-     * @param {string} cell - The cell value
-     * @returns {React.ReactElement} - The table cell
-     */
-    callback = (label: string, cell: string): ReactNode => {
-      return <td>{cell}</td>;
-    };
-    return callback;
-  case 'inline':
-    /**
-     * Callback to format the data as inline data, with a list for each
-     * session inside of a cell for the candidate.
-     *
-     * @param {string} label - The table header
-     * @param {string} cell - The cell value
-     * @param {string[]} row - The entire row
-     * @param {string[]} headers - The entire row's headers
-     * @param {number} fieldNo - the cell index
-     * @returns {React.ReactElement} - The table cell
-     */
-    callback = (
-      label: string,
-      cell: string,
-      row: TableRow,
-      headers: string[],
-      fieldNo: number
-    ): ReactNode => {
-      // if candidate -- return directly
-      // if session -- get visits from query def, put in <divs>
-      const fieldobj = fields[fieldNo];
-      const fielddict = getDictionary(fieldobj, dict);
-      if (fielddict === null) {
-        return null;
-      }
-      if (fielddict.scope == 'candidate') {
-        if (cell === '') {
-          return <td><i>{t('(No data)', {ns: 'dataquery'})}</i></td>;
-        }
-        switch (fielddict.cardinality) {
-        case 'many':
-          return <td><i>{t('(Not implemented)', {ns: 'dataquery'})}</i></td>;
-        case 'single':
-        case 'unique':
-        case 'optional':
-          return <TableCell data={cell} />;
-        default:
-          return (<td>
-            <i>{t('(Internal Error. Unhandled cardinality: {{cardinality}})',
-              {ns: 'dataquery', cardinality: fielddict.cardinality})}</i>
-          </td>);
-        }
-      }
-      let val: React.ReactNode;
-      if (fielddict.scope == 'session') {
-        let displayedVisits: string[];
-        if (fields[fieldNo] && fields[fieldNo].visits) {
-          // need to explicitly tell typescript it's defined otherwise
-          // it thinks visits is string[]|undefined
-          displayedVisits = fields[fieldNo].visits as string[];
-        } else {
-          // All visits
-          if (fielddict.visits) {
-            displayedVisits = fielddict.visits;
-          } else {
-            displayedVisits = [];
-          }
-        }
-        switch (fielddict.cardinality) {
-        case 'many':
-          val = displayedVisits.map((visit): React.ReactNode => {
-            let hasdata = false;
-            /**
-             * Map the JSON string from the cell returned by the
-             * API to a string to display to the user in the
-             * frontend for this visit.
-             *
-             * @param {string} visit - The visit being displayed
-             * @param {string} cell - The raw cell value
-             * @returns {string|null} - the display string
-             */
-            const visitval = (visit: string, cell: string) => {
-              if (cell === '') {
-                return null;
-              }
-
-              try {
-                const json = JSON.parse(cell);
-                for (const sessionid in json) {
-                  if (json[sessionid].VisitLabel == visit) {
-                    const values = json[sessionid].values;
-                    return (<dl>{
-                      Object.keys(values).map(
-                        (keyid: string):
-                                                  React.ReactNode => {
-                          const val = values[keyid];
-                          if (val === null) {
-                            return;
-                          }
-                          hasdata = true;
-                          // Workarounds for line length
-                          const f = fielddict;
-                          const e = enumDisplay;
-                          const dval = (
-                            <DisplayValue
-                              value={val}
-                              dictionary={f}
-                              enumDisplay={e}
-                            />
-                          );
-
-                          return (
-                            <div style={{
-                              margin: '1ex',
-                            }}>
-                              {keyid !== val && <dt>{keyid}</dt>}
-                              <dd>{dval}</dd>
-                            </div>
-                          );
-                        })
-                    }
-                    </dl>);
-                  }
-                }
-                return null;
-              } catch (e) {
-                console.error(e);
-                return <i>({t('Internal error', {ns: 'dataquery'})})</i>;
-              }
-            };
-            let theval = visitval(visit, cell);
-            if (!displayEmptyVisits && !hasdata) {
-              return null;
-            }
-            if (theval === null) {
-              theval = <i>{t('(No data)', {ns: 'dataquery'})}</i>;
-            }
-            return (<div key={visit} className="dataquery-session-row">
-              <div style={
-                {
-                  fontWeight: 'bold',
-                  padding: '1em',
-                }
-              }
-              >{visit}
-              </div>
-              <div style={
-                {padding: '1em'}
-              }>
-                {theval}
-              </div>
-            </div>);
-          });
-          break;
-        default:
-          val = displayedVisits.map((visit) => {
-            let hasdata = false;
-            /**
-             * Maps the JSON value from the session to a list of
-             * values to display to the user
-             *
-             * @param {string} visit - The visit label
-             * @param {string} cell - The JSON returned by the API
-             *                        for this cell
-             * @returns {React.ReactElement} - The HTML list react element
-             */
-            const visitval = (visit: string, cell: string) => {
-              if (cell === '') {
-                return null;
-              }
-              try {
-                const json = JSON.parse(cell);
-                for (const sessionid in json) {
-                  if (json[sessionid].VisitLabel == visit) {
-                    hasdata = true;
-                    return <DisplayValue
-                      value={json[sessionid].value}
-                      dictionary={fielddict}
-                      enumDisplay={enumDisplay} />;
-                  }
-                }
-              } catch (e) {
-                return <i>({t('Internal error', {ns: 'dataquery'})})</i>;
-              }
-              return null;
-            };
-            let theval = visitval(visit, cell);
-            if (!displayEmptyVisits && !hasdata) {
-              return null;
-            }
-            if (theval === null) {
-              theval = <i>{t('(No data)', {ns: 'dataquery'})}</i>;
-            }
-            return (<div key={visit} className="dataquery-session-row">
-              <div style={
-                {
-                  fontWeight: 'bold',
-                  padding: '1em',
-                }
-              }
-              >{visit}
-              </div>
-              <div style={
-                {padding: '1em'}
-              }>
-                {theval}
-              </div>
-            </div>);
-          });
-        }
-      }
-      const value = (<div style={
-        {
-          display: 'flex',
-          flexDirection: 'column',
-        }
-      } >
-        {val}
-      </div>);
-      return <td>{value}</td>;
-    };
-    return callback;
-  case 'longitudinal':
-    /**
-     * Callback to organize this data longitudinally
-     *
-     * @param {string} label - The header label
-     * @param {string} cell - the JSON value of the cell
-     * @param {string[]} row - the entire row
-     * @param {string[]} headers - the headers for the table
-     * @param {number} fieldNo - The field number of this cell
-     * @returns {React.ReactElement} - The table cell
-     */
-    callback = (
-      label: string,
-      cell: string,
-      row: TableRow,
-      headers: string[],
-      fieldNo: number
-    ): ReactNode => {
-      const cells = expandLongitudinalCells(cell, fieldNo, fields, dict);
-      if (cells === null) {
-        return null;
-      }
-      return <>{cells.map((cell: LongitudinalExpansion) => {
-        if (cell.value === null) {
-          return <td><i>{t('(No data)', {ns: 'dataquery'})}</i></td>;
-        }
-
-        return (<td>
-          <DisplayValue
-            value={cellValue(cell.value)}
-            dictionary={cell.dictionary}
-            enumDisplay={enumDisplay} />
-        </td>);
-      })}</>;
-    };
-    return callback;
-  case 'crosssection':
-    /**
-     * Callback that organizes data cross-sectionally
-     *
-     * @param {string} label - The header label
-     * @param {string} cell - the JSON value of the cell
-     * @param {string[]} row - the entire row
-     * @param {string[]} headers - the headers for the table
-     * @param {number} fieldNo - The field number of this cell
-     * @returns {React.ReactElement} - The table cell for this cell.
-     */
-    callback = (
-      label: string,
-      cell: string,
-      row: TableRow,
-      headers: string[],
-      fieldNo: number
-    ): ReactNode => {
-      if (cell === null) {
-        return <td><i>{t('No data for visit', {ns: 'dataquery'})}</i></td>;
-      }
-      if (fieldNo == 0) {
-        // automatically added Visit column
-        return <TableCell data={cell} />;
-      }
-
-      const fieldobj = fields[fieldNo-1];
-      const fielddict = getDictionary(fieldobj, dict);
-
-      return fielddict === null
-        ? <TableCell data={cell} />
-        : (<td>
-          <DisplayValue
-            value={cellValue(cell)}
-            dictionary={fielddict}
-            enumDisplay={enumDisplay}
-          />
-        </td>);
-    };
-    return callback;
-  }
-}
-
 type ResultRecord = {key: string|number, cells: unknown[]};
 
 type ResultColumn = {
@@ -1471,7 +753,7 @@ function columnKind(
   switch (dict.type) {
   case 'integer':
   case 'decimal':
-    // A field with several values per candidate shows them as text
+    // A field with several values in a cell shows them as text
     return dict.cardinality === 'many'
       ? {type: 'text', filter: {type: 'text'}}
       : {type: 'number', filter: {type: 'number-range'}};
@@ -1520,8 +802,8 @@ function layResults(
   const plain = (cell: string|null) =>
     cell === null || cell === '' ? null : cellValue(cell);
 
-  // Right after the layout changes, one render still carries the headers of
-  // the last layout; it waits for the new ones.
+  // Right after the layout changes, one render still has the headers of the
+  // last layout, so nothing is laid out until the new headers arrive.
   let expected = fields.length;
   if (org === 'crosssection') {
     expected = fields.length + 1;
@@ -1723,8 +1005,8 @@ function ResultsTable(props: {
         props.enumDisplay,
       );
     } catch (e) {
-      // The rows can lag a render behind the layout, as the old table's
-      // formatter also found
+      // The rows can lag a render behind the layout, so the table waits
+      // for the next render.
       return {columns: [], records: []};
     }
   }, [

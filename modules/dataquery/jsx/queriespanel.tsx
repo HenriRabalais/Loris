@@ -7,24 +7,11 @@ import Icon from 'jsx/Icon';
 import {QueryGroup} from './querydef';
 import {APIQueryField, FlattenedQuery} from './types';
 import {calcPayload} from './calcpayload';
+import {conditionsIn} from './querypanel';
 import '../css/fieldbrowser.css';
 import '../css/queriespanel.css';
 
 type List = 'recent' | 'saved' | 'starred' | 'shared' | 'study';
-
-/**
- * Counts the conditions in a group and in the groups inside it
- *
- * @param {QueryGroup} group - the group
- * @returns {number} - the number of conditions
- */
-function conditionsIn(group: QueryGroup | undefined): number {
-  if (!group) {
-    return 0;
-  }
-  return group.group.reduce((n: number, item) => n
-    + (item instanceof QueryGroup ? conditionsIn(item) : 1), 0);
-}
 
 /**
  * Changes a saved query on the server
@@ -337,7 +324,8 @@ function QueriesPanel(props: {
               onChange={(on) => setPinTo({...pinTo, login: on})}
               label={t('Login page', {ns: 'dataquery'})} />
             <Button display="primary"
-              disabled={newName.trim() === ''}
+              disabled={newName.trim() === ''
+                || !(pinTo.top || pinTo.dashboard || pinTo.login)}
               onClick={() => pin(q.QueryID)}>
               {t('Pin', {ns: 'dataquery'})}
             </Button>

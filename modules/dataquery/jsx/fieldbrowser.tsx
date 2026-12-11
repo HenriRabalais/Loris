@@ -9,7 +9,7 @@ import {APIQueryField, FullDictionary, FieldDictionary} from './types';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import '../css/fieldbrowser.css';
 
-// A field from the dictionary, with where it lives
+// A field from the dictionary, with its module and category
 export type DictionaryField = {
   module: string,
   category: string,
@@ -20,7 +20,7 @@ export type DictionaryField = {
 // The most fields the list shows at once; a search narrows the rest
 const SHOWN = 200;
 
-// Where a field lives, which names it
+// A field's module, category and name
 type FieldKey = {module: string, category: string, field: string};
 
 /**

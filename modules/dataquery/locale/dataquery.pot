@@ -550,3 +550,306 @@ msgstr ""
 
 msgid "Show candidates with no data"
 msgstr ""
+
+msgid "Run query"
+msgstr ""
+
+msgid "Update query"
+msgstr ""
+
+msgid "Fields ({{count}})"
+msgstr ""
+
+msgid "Fields"
+msgstr ""
+
+msgid "Query ({{count}})"
+msgstr ""
+
+msgid "Query"
+msgstr ""
+
+msgid "Queries"
+msgstr ""
+
+msgid "Revert"
+msgstr ""
+
+msgid "Open Fields to choose what to see."
+msgstr ""
+
+msgid "Run the query to see the results."
+msgstr ""
+
+msgid "One row per candidate"
+msgstr ""
+
+msgid "One row per visit"
+msgstr ""
+
+msgid "Visits as columns"
+msgstr ""
+
+msgid "No candidates have data in these fields."
+msgstr ""
+
+msgid "No candidates match the query."
+msgstr ""
+
+msgid "Candidates with no data"
+msgstr ""
+
+msgid "Results"
+msgstr ""
+
+msgid "Search fields"
+msgstr ""
+
+msgid "Name or description"
+msgstr ""
+
+msgid "Clear search"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "Search categories"
+msgstr ""
+
+msgid "Limit new fields to chosen visits"
+msgstr ""
+
+msgid "Visits for new fields"
+msgstr ""
+
+msgid "Search visits"
+msgstr ""
+
+msgid "Select All"
+msgstr ""
+
+msgid "Deselect All"
+msgstr ""
+
+msgid "Apply to selected fields"
+msgstr ""
+
+msgid "Loading fields: {{loaded}} of {{total}} modules"
+msgstr ""
+
+msgid "1 field"
+msgstr ""
+
+msgid "{{count}} fields"
+msgstr ""
+
+msgid "Showing {{shown}} of {{count}}. Search to narrow the list."
+msgstr ""
+
+msgid "Search the fields, or choose a category."
+msgstr ""
+
+msgid "Drag a field to change its column."
+msgstr ""
+
+msgid "Remove every field"
+msgstr ""
+
+msgid "Remove {{field}}"
+msgstr ""
+
+msgid "No fields yet."
+msgstr ""
+
+msgid "Add fields"
+msgstr ""
+
+msgid "Selected"
+msgstr ""
+
+msgid "is"
+msgstr ""
+
+msgid "is not"
+msgstr ""
+
+msgid "is one of"
+msgstr ""
+
+msgid "Values, separated by commas"
+msgstr ""
+
+msgid "The file has no rows to read."
+msgstr ""
+
+msgid "Line {{line}} is not an identifier and a visit."
+msgstr ""
+
+msgid "Line {{line}} is not a single identifier."
+msgstr ""
+
+msgid "Field to filter on"
+msgstr ""
+
+msgid "Remove this condition"
+msgstr ""
+
+msgid "Loading the field…"
+msgstr ""
+
+msgid "Test"
+msgstr ""
+
+msgid "At any of these visits"
+msgstr ""
+
+msgid "A candidate can have several values here; the condition holds when at least one of them does."
+msgstr ""
+
+msgid "Needs a value."
+msgstr ""
+
+msgid "Match"
+msgstr ""
+
+msgid "all"
+msgstr ""
+
+msgid "any"
+msgstr ""
+
+msgid "of these conditions"
+msgstr ""
+
+msgid "Remove this group"
+msgstr ""
+
+msgid "Condition"
+msgstr ""
+
+msgid "Group"
+msgstr ""
+
+msgid "Add a field to see how many candidates match."
+msgstr ""
+
+msgid "Finish the conditions to see how many candidates match."
+msgstr ""
+
+msgid "Counting…"
+msgstr ""
+
+msgid "1 candidate matches"
+msgstr ""
+
+msgid "{{count}} candidates match"
+msgstr ""
+
+msgid "Import candidates from a CSV file"
+msgstr ""
+
+msgid "Remove every condition"
+msgstr ""
+
+msgid "Import from a CSV file"
+msgstr ""
+
+msgid "One candidate per line"
+msgstr ""
+
+msgid "A candidate and a visit per line"
+msgstr ""
+
+msgid "The file lists"
+msgstr ""
+
+msgid "Identified by"
+msgstr ""
+
+msgid "The first line is a header"
+msgstr ""
+
+msgid "Recent"
+msgstr ""
+
+msgid "Saved"
+msgstr ""
+
+msgid "Starred"
+msgstr ""
+
+msgid "Shared"
+msgstr ""
+
+msgid "Study"
+msgstr ""
+
+msgid "Name the query on the page"
+msgstr ""
+
+msgid "Saved as “{{name}}”."
+msgstr ""
+
+msgid "Search queries"
+msgstr ""
+
+msgid "Name, field or person"
+msgstr ""
+
+msgid "Unnamed query"
+msgstr ""
+
+msgid "1 condition"
+msgstr ""
+
+msgid "{{count}} conditions"
+msgstr ""
+
+msgid "and {{count}} more"
+msgstr ""
+
+msgid "Run {{date}}"
+msgstr ""
+
+msgid "Shared by {{people}}"
+msgstr ""
+
+msgid "Put this query on the page and run it"
+msgstr ""
+
+msgid "Stop sharing"
+msgstr ""
+
+msgid "Share with everyone"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Unpin from the study"
+msgstr ""
+
+msgid "Pin for the study"
+msgstr ""
+
+msgid "Pin"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Name shown with the pin"
+msgstr ""
+
+msgid "Study queries"
+msgstr ""
+
+msgid "Dashboard"
+msgstr ""
+
+msgid "Login page"
+msgstr ""
+
+msgid "No queries here yet."
+msgstr ""
