@@ -107,8 +107,16 @@ function DataQueryApp(props: {
     footer={footer}
   />;
 
+  // Queries pinned for the study, then the user's starred ones
+  const tabQueries = [
+    ...queries.top,
+    ...queries.all.filter((q) => q.Starred
+      && !queries.top.some((top) => top.QueryID === q.QueryID)),
+  ];
+
   return <QueryWorkspace
     t={props.t}
+    tabs={tabQueries}
     categories={categories}
     fields={selectedFields}
     filters={query}

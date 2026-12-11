@@ -3,7 +3,8 @@ import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
 import {TableAction} from 'jsx/table/RecordTable';
 import ViewData, {ResultsTable, EnumDisplayTypes} from './viewdata';
-import {APIQueryField, FullDictionary} from './types';
+import {APIQueryField, FlattenedQuery, FullDictionary} from './types';
+import {queryParts} from './queriespanel';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import '../css/workspace.css';
 import {QueryGroup} from './querydef';
@@ -55,6 +56,7 @@ function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
  *                                         loads one
  * @param {function} props.onSetQuery - sets the fields and filters, as when
  *                                      reverting to the last run
+ * @param {FlattenedQuery[]} props.tabs - the saved queries shown as tabs
  * @returns {React.ReactElement} - the page
  */
 function QueryWorkspace(props: {
@@ -70,6 +72,7 @@ function QueryWorkspace(props: {
     onLoad: (fields: APIQueryField[], filters: QueryGroup) => void,
   ) => ReactNode,
   onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
+  tabs: FlattenedQuery[],
 }) {
   const {t} = useTranslation('dataquery');
   const [run, setRun] = useState<QueryRun | null>(null);
@@ -121,6 +124,23 @@ function QueryWorkspace(props: {
 
   const runButton = canRun &&
     <Button display="primary" onClick={runQuery}>{runLabel}</Button>;
+
+  const tabs = props.tabs.length > 0 && <div className="rt-tabs"
+    role="tablist" aria-label={t('Saved queries', {ns: 'dataquery'})}>
+    {props.tabs.map((q) => {
+      const [fields, filters] = queryParts(q);
+      const on = queryKey(fields, filters) === current;
+      return <button key={q.QueryID} type="button" role="tab"
+        aria-selected={on}
+        className={'rt-tab' + (on ? ' rt-tab-on' : '')}
+        onClick={() => {
+          props.onSetQuery(fields, filters);
+          runOf(fields, filters);
+        }}>
+        {q.Name || q.AdminName}
+      </button>;
+    })}
+  </div>;
 
   const actions: TableAction[] = [
     {
@@ -192,6 +212,7 @@ function QueryWorkspace(props: {
       ? <ResultsTable
         idle
         actions={actions}
+        tabs={tabs}
         visitOrganization="inline"
         headers={[]}
         rows={[]}
@@ -207,6 +228,7 @@ function QueryWorkspace(props: {
       : <ViewData
         t={props.t}
         actions={actions}
+        tabs={tabs}
         fields={shownFields}
         queryFields={run.fields}
         filters={run.filters}

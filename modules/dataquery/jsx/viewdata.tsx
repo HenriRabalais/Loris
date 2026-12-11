@@ -264,6 +264,7 @@ function useDataOrganization(
  * @param {APIQueryField[]} props.queryFields - The fields the query runs on,
  *                                    when the visits shown can differ
  * @param {TableAction[]} props.actions - the record table's own actions
+ * @param {ReactNode} props.tabs - tabs shown at the toolbar's start
  * @returns {React.ReactElement} - The ViewData tab
  */
 function ViewData(props: {
@@ -275,6 +276,7 @@ function ViewData(props: {
     categories: CategoriesAPIReturn,
     queryFields?: APIQueryField[],
     actions?: TableAction[],
+    tabs?: ReactNode,
 }) {
   const {t} = props;
   const [visitOrganization, setVisitOrganization]
@@ -407,6 +409,7 @@ function ViewData(props: {
   };
   return <ResultsTable
     actions={props.actions}
+    tabs={props.tabs}
     visitOrganization={visitOrganization}
     headers={done ? organizedData.headers : []}
     rows={rows}
@@ -1000,6 +1003,7 @@ function keyByCandidate(
  * @param {ReactNode} props.controls - more controls for the toolbar
  * @param {string} props.emptyMessage - what shows when no row matches
  * @param {TableAction[]} props.actions - the table's own actions
+ * @param {ReactNode} props.tabs - tabs shown at the toolbar's start
  * @param {boolean} props.idle - whether no query has run yet, so the table
  *                               shows the fields' columns and no rows
  * @returns {React.ReactElement} - the table
@@ -1018,6 +1022,7 @@ function ResultsTable(props: {
   controls?: ReactNode,
   emptyMessage?: string,
   actions?: TableAction[],
+  tabs?: ReactNode,
   idle?: boolean,
 }) {
   const {t} = useTranslation('dataquery');
@@ -1127,6 +1132,7 @@ function ResultsTable(props: {
     progress={props.progress}
     controls={props.controls}
     actions={props.actions}
+    tabs={props.tabs}
     emptyMessage={props.emptyMessage}
     viewTabs={false}
     recordLayout={{title: idColumn?.id, sections}}

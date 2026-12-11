@@ -404,9 +404,6 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
-msgid "Unstar"
-msgstr ""
-
 msgid "Star"
 msgstr ""
 
@@ -861,4 +858,10 @@ msgid "Data Query Tool"
 msgstr ""
 
 msgid "Saved queries"
+msgstr ""
+
+msgid "Star, to show it as a tab"
+msgstr ""
+
+msgid "Unstar, and take its tab away"
 msgstr ""

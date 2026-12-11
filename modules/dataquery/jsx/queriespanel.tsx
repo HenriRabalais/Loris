@@ -8,10 +8,34 @@ import {QueryGroup} from './querydef';
 import {APIQueryField, FlattenedQuery} from './types';
 import {calcPayload} from './calcpayload';
 import {conditionsIn} from './querypanel';
+import {shortName} from './getdictionarydescription';
 import '../css/fieldbrowser.css';
 import '../css/queriespanel.css';
 
 type List = 'recent' | 'saved' | 'starred' | 'shared' | 'study';
+
+/**
+ * A saved query's fields and conditions, as the page holds them
+ *
+ * @param {FlattenedQuery} q - the query
+ * @returns {[APIQueryField[], QueryGroup]} - its fields and conditions
+ */
+function queryParts(q: FlattenedQuery): [APIQueryField[], QueryGroup] {
+  return [
+    q.fields.map((f) => {
+      const field: APIQueryField = {
+        module: f.module,
+        category: f.category,
+        field: f.field,
+      };
+      if (f.visits) {
+        field.visits = f.visits.map((v) => v.value);
+      }
+      return field;
+    }),
+    q.criteria ? q.criteria.clone() : new QueryGroup('and'),
+  ];
+}
 
 /**
  * Changes a saved query on the server
@@ -128,20 +152,7 @@ function QueriesPanel(props: {
    * @param {FlattenedQuery} q - the query
    * @returns {void}
    */
-  const load = (q: FlattenedQuery) => props.onLoad(
-    q.fields.map((f) => {
-      const field: APIQueryField = {
-        module: f.module,
-        category: f.category,
-        field: f.field,
-      };
-      if (f.visits) {
-        field.visits = f.visits.map((v) => v.value);
-      }
-      return field;
-    }),
-    q.criteria ? q.criteria.clone() : new QueryGroup('and'),
-  );
+  const load = (q: FlattenedQuery) => props.onLoad(...queryParts(q));
 
   /**
    * Renames a saved query
@@ -228,7 +239,8 @@ function QueriesPanel(props: {
         const conditionText = conditions === 1
           ? t('1 condition', {ns: 'dataquery'})
           : t('{{count}} conditions', {ns: 'dataquery', count: conditions});
-        const fieldNames = q.fields.slice(0, 3).map((f) => f.field)
+        const fieldNames = q.fields.slice(0, 3)
+          .map((f) => shortName(f.category, f.field))
           .join(', ') + (q.fields.length > 3
           ? ' ' + t('and {{count}} more', {
             ns: 'dataquery', count: q.fields.length - 3,
@@ -261,8 +273,9 @@ function QueriesPanel(props: {
           <div className="dq-qs-tools">
             <Button display="quiet"
               aria-pressed={!!q.Starred}
-              title={q.Starred ? t('Unstar', {ns: 'dataquery'})
-                : t('Star', {ns: 'dataquery'})}
+              title={q.Starred
+                ? t('Unstar, and take its tab away', {ns: 'dataquery'})
+                : t('Star, to show it as a tab', {ns: 'dataquery'})}
               aria-label={t('Star', {ns: 'dataquery'})}
               onClick={() => q.Starred ? props.actions.unstar(q.QueryID)
                 : props.actions.star(q.QueryID)}>
@@ -339,4 +352,5 @@ function QueriesPanel(props: {
   </div>;
 }
 
+export {queryParts};
 export default QueriesPanel;
