@@ -636,3 +636,18 @@ msgstr ""
 
 msgid "Could not upload file"
 msgstr ""
+
+msgid "Clear all"
+msgstr ""
+
+msgid "Clear all filters"
+msgstr ""
+
+msgid "Clear {{label}}"
+msgstr ""
+
+msgid "Hide {{label}}"
+msgstr ""
+
+msgid "Show {{label}}"
+msgstr ""

@@ -180,6 +180,8 @@ type Props<R> = {
   csv?: {filename: string} | false,
   defaultSort?: SortKey[],
   emptyMessage?: string,
+  // A line at the top of the filters saying what they do
+  filtersNote?: string,
   // Whether the saved views show as tabs above the table
   viewTabs?: boolean,
   // The module's own tabs, shown after the saved views
@@ -212,6 +214,8 @@ function RecordTable<R>(props: Props<R>) {
 
   const dragged = useRef<string>('');
   const [dropTarget, setDropTarget] = useState('');
+  // Whether a dragged column would land after the column under the pointer
+  const [dropAfter, setDropAfter] = useState(false);
 
   const [menu, setMenu] = useState<string | null>(null);
   const [form, setForm] = useState<
@@ -942,7 +946,9 @@ function RecordTable<R>(props: Props<R>) {
                   className={(column.type === 'number' ? 'rt-number' : '')
                     + (column.type === 'yes-no' ? ' rt-center' : '')
                     + (column.name === state.lead ? ' rt-sticky' : '')
-                    + (dropTarget === column.name ? ' rt-drop' : '')}
+                    + (dropTarget === column.name
+                      ? (dropAfter ? ' rt-drop rt-drop-after' : ' rt-drop')
+                      : '')}
                   aria-sort={key
                     ? (key.ascending ? 'ascending' : 'descending')
                     : 'none'}
@@ -956,12 +962,14 @@ function RecordTable<R>(props: Props<R>) {
                       return;
                     }
                     e.preventDefault();
+                    const box = e.currentTarget.getBoundingClientRect();
                     setDropTarget(column.name);
+                    setDropAfter(e.clientX > box.left + box.width / 2);
                   }}
                   onDragLeave={() => setDropTarget('')}
                   onDrop={(e) => {
                     e.preventDefault();
-                    moveColumn(dragged.current, column.name);
+                    moveColumn(dragged.current, column.name, dropAfter);
                     setDropTarget('');
                   }}
                   onDragEnd={() => setDropTarget('')}
@@ -1100,7 +1108,8 @@ function RecordTable<R>(props: Props<R>) {
       if (e.key !== 'Escape'
         || (e.target as HTMLElement)
           .closest?.('[role=dialog], .rt-toolbar input')
-        || document.querySelector('.rt-filter-groups [aria-expanded=true], '
+        || document.querySelector('.rt-panel-cards '
+          + '[aria-haspopup][aria-expanded=true], '
           + '.rt-toolbar [aria-haspopup][aria-expanded=true]')) {
         return;
       }
@@ -1236,9 +1245,15 @@ function RecordTable<R>(props: Props<R>) {
       </span>}
       hide={t('Hide filters')}
       tools={activeFilters > 0 && (
-        <Button display="quiet" onClick={() => state.setFilters({})}>
-          {t('Clear all')}
-        </Button>
+        <Tooltip content={t('Clear all')}>
+          <Button
+            display="quiet"
+            aria-label={t('Clear all filters')}
+            onClick={() => state.setFilters({})}
+          >
+            <Icon name="reset" />
+          </Button>
+        </Tooltip>
       )}
       leaving={leaving}
       onLeft={panelLeft}
@@ -1249,6 +1264,7 @@ function RecordTable<R>(props: Props<R>) {
         columns={columns}
         state={state}
         layout={recordLayout}
+        note={props.filtersNote}
       />
     </SidePanel>
   );

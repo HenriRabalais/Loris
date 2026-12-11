@@ -1,10 +1,11 @@
-import React, {ReactNode} from 'react';
+import React, {ReactNode, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
 import Select from 'jsx/Select';
 import Textbox from 'jsx/Textbox';
 import DateRange from 'jsx/DateRange';
 import Toggle from 'jsx/Toggle';
+import Tooltip from 'jsx/Tooltip';
 import {Icon, IconName} from './icons';
 import type {Column, ColumnFilter, RecordLayout} from './RecordTable';
 import type {TableState} from './useTableState';
@@ -20,16 +21,44 @@ import type {TableState} from './useTableState';
  * @param props.columns - the table's columns
  * @param props.state - the table's state
  * @param props.layout - the table's record layout
+ * @param props.note - a line above the filters saying what they do
  */
 function FilterDrawer<R>(props: {
   name: string,
   columns: Column<R>[],
   state: TableState<R>,
   layout?: RecordLayout,
+  note?: string,
 }) {
   const {t} = useTranslation(['loris']);
   const {name, columns} = props;
-  const {filters, setFilter, countOptions} = props.state;
+  const {filters, setFilter, setFilters, countOptions} = props.state;
+  // The headings of the groups folded away
+  const [folded, setFolded] = useState<Set<string>>(new Set());
+
+  /**
+   * Shows or folds a group of filters
+   *
+   * @param label - the group's heading
+   */
+  const toggleGroup = (label: string) => setFolded((was) => {
+    const now = new Set(was);
+    if (now.has(label)) {
+      now.delete(label);
+    } else {
+      now.add(label);
+    }
+    return now;
+  });
+
+  /**
+   * Clears the filters of some columns
+   *
+   * @param names - the columns' names
+   */
+  const clearFilters = (names: string[]) => setFilters(Object.fromEntries(
+    Object.entries(filters).filter(([key]) => !names.includes(key))
+  ));
 
   /**
    * Counts what each option of a column's filter would leave, for its menu
@@ -171,7 +200,8 @@ function FilterDrawer<R>(props: {
   });
 
   return (
-    <div className="rt-filter-groups">
+    <div className="rt-panel-cards">
+      {props.note && <p className="rt-panel-note">{props.note}</p>}
       {groups.map((group, i) => {
         // In the layout's order, as the record shows them.
         const shown = group.names
@@ -180,15 +210,40 @@ function FilterDrawer<R>(props: {
         if (shown.length === 0) {
           return null;
         }
+        const label = group.label;
+        const open = !label || !folded.has(label);
+        const set = shown.filter((column) => filters[column.name])
+          .map((column) => column.name);
         return (
-          <section key={i} className="rt-filter-card">
-            {group.label && (
-              <h4 className="rt-record-card-head">
+          <section key={i} className="rt-panel-card">
+            {label && (
+              <div className="rt-record-card-head rt-panel-card-head">
                 {group.icon && <Icon name={group.icon} />}
-                {group.label}
-              </h4>
+                <h4 className="rt-panel-card-title">{label}</h4>
+                {set.length > 0 && (
+                  <Tooltip content={t('Clear')}>
+                    <Button
+                      display="quiet"
+                      aria-label={t('Clear {{label}}', {label})}
+                      onClick={() => clearFilters(set)}
+                    >
+                      <Icon name="reset" />
+                    </Button>
+                  </Tooltip>
+                )}
+                <Button
+                  display="quiet"
+                  aria-label={open
+                    ? t('Hide {{label}}', {label})
+                    : t('Show {{label}}', {label})}
+                  aria-expanded={open}
+                  onClick={() => toggleGroup(label)}
+                >
+                  <Icon name={open ? 'chevronUp' : 'chevronDown'} />
+                </Button>
+              </div>
             )}
-            <div className="rt-filter-fields">
+            {open && <div className="rt-filter-fields">
               {shown.map((column) => (
                 <div
                   key={column.name}
@@ -198,7 +253,7 @@ function FilterDrawer<R>(props: {
                   {filterControl(column)}
                 </div>
               ))}
-            </div>
+            </div>}
           </section>
         );
       })}

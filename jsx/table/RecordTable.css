@@ -232,21 +232,51 @@
 
 /* The filters, one control to a row, sit in cards on the sunken surface,
    grouped as a record's fields are. */
-.rt-record-body:has(> .rt-filter-groups) {
+/* A panel of cards, such as the filters, sits on the sunken surface. */
+.rt-record-body:has(.rt-panel-cards) {
     background: var(--surface-sunken);
 }
 
-.rt-filter-groups {
+.rt-record-form:has(> * > .rt-panel-cards, > .rt-panel-cards) {
+    padding: 0;
+}
+
+.rt-panel-cards {
     display: flex;
     flex-direction: column;
     gap: var(--space-lg);
     padding: var(--space-lg);
 }
 
-.rt-filter-card {
+.rt-panel-note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.rt-panel-card {
     border: 1px solid var(--border-subtle);
     border-radius: calc(2 * var(--radius));
     background: var(--surface);
+}
+
+/* A card's heading holds its buttons, to clear and to fold the card. */
+.rt-panel-card-head {
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+    padding-right: var(--space-sm);
+}
+
+.rt-panel-card-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font: inherit;
+}
+
+.rt-panel-card:has(> .rt-panel-card-head [aria-expanded=false])
+    .rt-panel-card-head {
+    border-bottom: 0;
 }
 
 .rt-filter-fields {
@@ -335,6 +365,10 @@
 
 .rt-table thead th.rt-drop {
     box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.rt-table thead th.rt-drop-after {
+    box-shadow: inset -2px 0 0 var(--primary);
 }
 
 .rt-table thead th[draggable] {
@@ -1033,6 +1067,7 @@ body:has(.rt-fill) #footer {
 
 .rt-record-title {
     min-width: 6ch;
+    color: var(--text);
     margin: 0 auto 0 0;
     overflow: hidden;
     text-overflow: ellipsis;

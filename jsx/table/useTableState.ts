@@ -106,16 +106,17 @@ export function useTableState<R>(
    *
    * @param from - the column moved
    * @param to - the column whose place it takes
+   * @param after - whether it goes just after that column rather than just
+   *                before it; by default it takes that column's place
    */
-  const moveColumn = (from: string, to: string) => {
+  const moveColumn = (from: string, to: string, after?: boolean) => {
     if (from === to || from === lead || to === lead) {
       return;
     }
     const names = orderedColumns.map((c) => c.name).filter((n) => n !== from);
-    names.splice(names.indexOf(to) + (
-      orderedColumns.findIndex((c) => c.name === from)
-        < orderedColumns.findIndex((c) => c.name === to) ? 1 : 0
-    ), 0, from);
+    const rightward = orderedColumns.findIndex((c) => c.name === from)
+      < orderedColumns.findIndex((c) => c.name === to);
+    names.splice(names.indexOf(to) + ((after ?? rightward) ? 1 : 0), 0, from);
     setOrder(names);
   };
 
