@@ -14,7 +14,8 @@ import {APIQueryField, APIQueryObject} from './types';
 import {QueryGroup} from './querydef';
 import {FullDictionary, FieldDictionary} from './types';
 import {calcPayload} from './calcpayload';
-import getDictionaryDescription from './getdictionarydescription';
+import getDictionaryDescription, {stripHTML}
+  from './getdictionarydescription';
 
 type TableRow = (string|null)[];
 
@@ -276,7 +277,8 @@ function ViewData(props: {
   const [visitOrganization, setVisitOrganization]
         = useState<VisitOrgType>('inline');
   const headerDisplay: HeaderDisplayType = 'fieldname';
-  const enumDisplay = EnumDisplayTypes.EnumLabel;
+  const [enumDisplay, setEnumDisplay]
+        = useState<EnumDisplayTypes>(EnumDisplayTypes.EnumLabel);
   const queryData = useRunQuery(
     props.queryFields || props.fields,
     props.filters,
@@ -426,6 +428,20 @@ function ViewData(props: {
             setVisitOrganization(chosen[0] as VisitOrgType);
           }
         }}
+      />
+      <Select
+        appearance="button"
+        multiple={false}
+        options={{
+          labels: t('Answers as text', {ns: 'dataquery'}),
+          values: t('Answers as codes', {ns: 'dataquery'}),
+        }}
+        value={[enumDisplay === EnumDisplayTypes.EnumLabel
+          ? 'labels'
+          : 'values']}
+        onChange={(chosen) => setEnumDisplay(chosen[0] === 'values'
+          ? EnumDisplayTypes.EnumValue
+          : EnumDisplayTypes.EnumLabel)}
       />
       <Toggle
         name="emptycandidates"
@@ -1044,7 +1060,7 @@ function ResultsTable(props: {
     return {
       name: col.id,
       label: col.label,
-      description: col.dict?.description,
+      description: col.dict ? stripHTML(col.dict.description) : undefined,
       group: col.group,
       type: kind.type,
       filter: kind.filter,

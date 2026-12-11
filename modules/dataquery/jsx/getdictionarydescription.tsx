@@ -44,4 +44,5 @@ function getDictionaryDescription(
   return stripHTML(desc);
 }
 
+export {stripHTML};
 export default getDictionaryDescription;

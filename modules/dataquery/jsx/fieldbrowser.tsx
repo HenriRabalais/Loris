@@ -6,6 +6,7 @@ import Toggle from 'jsx/Toggle';
 import Button from 'jsx/Button';
 import Icon from 'jsx/Icon';
 import {APIQueryField, FullDictionary, FieldDictionary} from './types';
+import {stripHTML} from './getdictionarydescription';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import '../css/fieldbrowser.css';
 
@@ -332,7 +333,9 @@ function FieldBrowser(props: {
               </span>
               <span className="dq-fb-text">
                 <span className="dq-fb-name">{f.field}</span>
-                <span className="dq-fb-desc">{f.dict.description}</span>
+                <span className="dq-fb-desc">
+                  {stripHTML(f.dict.description)}
+                </span>
                 {category === '' && <span className="dq-fb-where">
                   {categoryOptions[f.module + '/' + f.category]}
                 </span>}
@@ -382,7 +385,9 @@ function FieldBrowser(props: {
           onDragEnd={() => setDragging(null)}>
           <span className="dq-fb-text">
             <span className="dq-fb-name">{s.field}</span>
-            <span className="dq-fb-desc">{dict?.description}</span>
+            <span className="dq-fb-desc">
+              {stripHTML(dict?.description || '')}
+            </span>
           </span>
           <Button display="quiet"
             title={t('Remove {{field}}', {ns: 'dataquery', field: s.field})}
