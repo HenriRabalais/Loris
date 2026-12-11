@@ -1,10 +1,13 @@
 import swal from 'sweetalert2';
-import {useState, useEffect, ReactNode} from 'react';
+import {useState, useEffect, useMemo, ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 
 import fetchDataStream from 'jslib/fetchDataStream';
 
 import DataTable from 'jsx/DataTable';
+import RecordTable, {
+  Column, ColumnFilter, ColumnType,
+} from 'jsx/table/RecordTable';
 import {SelectElement, CheckboxElement} from 'jsx/Form';
 import {APIQueryField, APIQueryObject} from './types';
 import {QueryGroup} from './querydef';
@@ -351,6 +354,7 @@ function useDataOrganization(
  * @param {QueryGroup} props.filters - The selected filters
  * @param {object} props.fulldictionary - the data dictionary
  * @param {function} props.onRun - Callback for when the query is run
+ * @param {boolean} props.compact - Whether the display options sit on one row
  * @returns {React.ReactElement} - The ViewData tab
  */
 function ViewData(props: {
@@ -359,6 +363,7 @@ function ViewData(props: {
     filters: QueryGroup,
     onRun: () => void
     fulldictionary: FullDictionary,
+    compact?: boolean,
 }) {
   const {t} = props;
   const [visitOrganization, setVisitOrganization]
@@ -375,8 +380,9 @@ function ViewData(props: {
     props.fields,
     props.fulldictionary
   );
-  const [emptyVisits, setEmptyVisits] = useState<boolean>(true);
+  const [emptyVisits, setEmptyVisits] = useState<boolean>(!props.compact);
   const [showEmptyCandidates, setShowEmptyCandidates] = useState<boolean>(true);
+  const [tableStyle, setTableStyle] = useState<'record'|'classic'>('record');
 
   // Candidate scoped fields are skipped when looking for data, so the filter
   // can only tell rows apart when some other field is selected.
@@ -495,6 +501,17 @@ function ViewData(props: {
               <strong>{t('No result found.', {ns: 'loris'})}</strong>
             </div>
           );
+        } else if (tableStyle === 'record' && visitOrganization !== 'raw') {
+          queryTable = <ResultsTable
+            key={visitOrganization + headerDisplay}
+            visitOrganization={visitOrganization}
+            headers={organizedData.headers}
+            rows={filteredData}
+            fields={props.fields}
+            fulldictionary={props.fulldictionary}
+            emptyVisits={emptyVisits}
+            enumDisplay={enumDisplay}
+          />;
         } else {
           queryTable = <DataTable
             key={String(showEmptyCandidates)}
@@ -568,66 +585,83 @@ function ViewData(props: {
     />
   );
   return <div className="dataquery-view-container">
-    <SelectElement
-      name='headerdisplay'
-      options={{
-        'fieldname': t('Field Name'),
-        'fielddesc': t('Field Description'),
-        'fieldnamedesc': t('Field Name: Field Description'),
-      }}
-      label={t('Header Display Format')}
-      value={headerDisplay}
-      multiple={false}
-      emptyOption={false}
-      onUserInput={
-        (name: string, value: HeaderDisplayType) =>
-          setHeaderDisplay(value)
-      }
-      sortByValue={false}
-    />
-    <SelectElement
-      name='visitorganization'
-      options={{
-        'crosssection': t('Rows (Cross-sectional)', {ns: 'dataquery'}),
-        'longitudinal': t('Columns (Longitudinal)', {ns: 'dataquery'}),
-        'inline': t('Inline values (no download)', {ns: 'dataquery'}),
-        'raw': t('Raw JSON (debugging only)', {ns: 'dataquery'}),
-      }}
-      label={t('Display visits as', {ns: 'dataquery'})}
-      value={visitOrganization}
-      multiple={false}
-      emptyOption={false}
-      onUserInput={
-        (name: string, value: VisitOrgType) =>
-          setVisitOrganization(value)
-      }
-      sortByValue={false}
-    />
-    <SelectElement
-      name='enumdisplay'
-      options={{
-        'labels': t('Label', {ns: 'dataquery', count: 99}),
-        'values': t('Value', {ns: 'dataquery', count: 99}),
-      }}
-      label={t('Display options as', {ns: 'dataquery'})}
-      value={enumDisplay == EnumDisplayTypes.EnumLabel
-        ? 'labels'
-        : 'values'}
-      multiple={false}
-      emptyOption={false}
-      onUserInput={
-        (name: string, value: string) => {
-          if (value == 'labels') {
-            setEnumDisplay(EnumDisplayTypes.EnumLabel);
-          } else {
-            setEnumDisplay(EnumDisplayTypes.EnumValue);
+    <div className={props.compact ? 'dq-view-options' : undefined}>
+      <SelectElement
+        name='tablestyle'
+        options={{
+          'record': t('Record table (trial)', {ns: 'dataquery'}),
+          'classic': t('Classic table', {ns: 'dataquery'}),
+        }}
+        label={t('Table', {ns: 'dataquery'})}
+        value={tableStyle}
+        multiple={false}
+        emptyOption={false}
+        onUserInput={
+          (name: string, value: 'record'|'classic') => setTableStyle(value)
+        }
+        sortByValue={false}
+      />
+      <SelectElement
+        name='headerdisplay'
+        options={{
+          'fieldname': t('Field Name'),
+          'fielddesc': t('Field Description'),
+          'fieldnamedesc': t('Field Name: Field Description'),
+        }}
+        label={t('Header Display Format')}
+        value={headerDisplay}
+        multiple={false}
+        emptyOption={false}
+        onUserInput={
+          (name: string, value: HeaderDisplayType) =>
+            setHeaderDisplay(value)
+        }
+        sortByValue={false}
+      />
+      <SelectElement
+        name='visitorganization'
+        options={{
+          'crosssection': t('Rows (Cross-sectional)', {ns: 'dataquery'}),
+          'longitudinal': t('Columns (Longitudinal)', {ns: 'dataquery'}),
+          'inline': t('Inline values (no download)', {ns: 'dataquery'}),
+          'raw': t('Raw JSON (debugging only)', {ns: 'dataquery'}),
+        }}
+        label={t('Display visits as', {ns: 'dataquery'})}
+        value={visitOrganization}
+        multiple={false}
+        emptyOption={false}
+        onUserInput={
+          (name: string, value: VisitOrgType) =>
+            setVisitOrganization(value)
+        }
+        sortByValue={false}
+      />
+      <SelectElement
+        name='enumdisplay'
+        options={{
+          'labels': t('Label', {ns: 'dataquery', count: 99}),
+          'values': t('Value', {ns: 'dataquery', count: 99}),
+        }}
+        label={t('Display options as', {ns: 'dataquery'})}
+        value={enumDisplay == EnumDisplayTypes.EnumLabel
+          ? 'labels'
+          : 'values'}
+        multiple={false}
+        emptyOption={false}
+        onUserInput={
+          (name: string, value: string) => {
+            if (value == 'labels') {
+              setEnumDisplay(EnumDisplayTypes.EnumLabel);
+            } else {
+              setEnumDisplay(EnumDisplayTypes.EnumValue);
+            }
           }
         }
-      }
-      sortByValue={false}
-    />
-    {emptyCandidatesCheckbox}
-    {emptyVisitsCheckbox}
+        sortByValue={false}
+      />
+      {emptyCandidatesCheckbox}
+      {emptyVisitsCheckbox}
+    </div>
     {queryTable}
   </div>;
 }
@@ -1264,6 +1298,313 @@ function organizedFormatter(
     };
     return callback;
   }
+}
+
+type ResultRecord = {key: number, cells: unknown[]};
+
+type ResultColumn = {
+  label: string,
+  group?: string,
+  dict: FieldDictionary|null,
+  // The visit label column added by the cross-sectional layout
+  visit?: boolean,
+  // A session field in the inline layout, one value per visit
+  inline?: boolean,
+};
+
+/**
+ * The value of an option as the user chose to see it, its label or its value
+ *
+ * @param {any} value - the stored value
+ * @param {FieldDictionary} dict - the field's dictionary
+ * @param {EnumDisplayTypes} enumDisplay - whether options show as labels
+ * @returns {string} - the value to show
+ */
+function optionDisplay(
+  value: unknown,
+  dict: FieldDictionary,
+  enumDisplay: EnumDisplayTypes,
+): string {
+  if (enumDisplay === EnumDisplayTypes.EnumLabel
+      && dict.options && dict.labels) {
+    const i = dict.options.indexOf(String(value));
+    if (i !== -1) {
+      return dict.labels[i];
+    }
+  }
+  return String(value);
+}
+
+/**
+ * The column type and filter that suit a field
+ *
+ * @param {FieldDictionary|null} dict - the field's dictionary
+ * @param {EnumDisplayTypes} enumDisplay - whether options show as labels
+ * @returns {object} - the column's type and filter
+ */
+function columnKind(
+  dict: FieldDictionary|null,
+  enumDisplay: EnumDisplayTypes,
+): {type: ColumnType, filter: ColumnFilter} {
+  if (dict === null) {
+    return {type: 'text', filter: {type: 'text'}};
+  }
+  if (dict.cardinality === 'unique') {
+    return {type: 'id', filter: {type: 'text'}};
+  }
+  switch (dict.type) {
+  case 'integer':
+  case 'decimal':
+    return {type: 'number', filter: {type: 'text'}};
+  case 'date':
+    return {type: 'date', filter: {type: 'date-range'}};
+  case 'enumeration': {
+    const options: {[value: string]: string} = {};
+    for (const option of dict.options || []) {
+      options[option] = optionDisplay(option, dict, enumDisplay);
+    }
+    return {type: 'text', filter: {type: 'multiselect', options}};
+  }
+  default:
+    return {type: 'text', filter: {type: 'text'}};
+  }
+}
+
+/**
+ * Lays the query's rows out as records with one value per column, for the
+ * visit layout the user chose
+ *
+ * @param {VisitOrgType} org - the visit layout
+ * @param {string[]} headers - the headers organizeHeaders made
+ * @param {TableRow[]} rows - the rows organizeData made
+ * @param {APIQueryField[]} fields - the selected fields
+ * @param {FullDictionary} fulldict - the data dictionary
+ * @param {boolean} emptyVisits - whether visits with no data are listed
+ * @param {EnumDisplayTypes} enumDisplay - whether options show as labels
+ * @returns {object} - the columns and the records
+ */
+function layResults(
+  org: VisitOrgType,
+  headers: string[],
+  rows: TableRow[],
+  fields: APIQueryField[],
+  fulldict: FullDictionary,
+  emptyVisits: boolean,
+  enumDisplay: EnumDisplayTypes,
+): {columns: ResultColumn[], records: ResultRecord[]} {
+  /**
+   * A cell's value, or null when it is empty
+   *
+   * @param {string|null} cell - the cell as the API returned it
+   * @returns {any} - the value
+   */
+  const plain = (cell: string|null) =>
+    cell === null || cell === '' ? null : cellValue(cell);
+
+  // Right after the layout changes, one render still carries the headers of
+  // the last layout; it waits for the new ones.
+  let expected = fields.length;
+  if (org === 'crosssection') {
+    expected = fields.length + 1;
+  } else if (org === 'longitudinal') {
+    expected = fields.reduce((sum, field) => {
+      const dict = getDictionary(field, fulldict);
+      if (dict === null || dict.scope === 'candidate') {
+        return sum + 1;
+      }
+      return sum + (field.visits || []).length;
+    }, 0);
+  }
+  if (headers.length !== expected) {
+    return {columns: [], records: []};
+  }
+
+  if (org === 'crosssection') {
+    return {
+      columns: [
+        {label: headers[0], dict: null, visit: true},
+        ...fields.map((field, i) => ({
+          label: headers[i + 1],
+          dict: getDictionary(field, fulldict),
+        })),
+      ],
+      records: rows.map((row, key) => ({key, cells: row.map(plain)})),
+    };
+  }
+
+  if (org === 'longitudinal') {
+    const columns: ResultColumn[] = [];
+    let h = 0;
+    for (const field of fields) {
+      const dict = getDictionary(field, fulldict);
+      if (dict === null) {
+        h++;
+        continue;
+      }
+      if (dict.scope === 'candidate') {
+        columns.push({label: headers[h++], dict});
+        continue;
+      }
+      for (const visit of field.visits || []) {
+        const header = headers[h++];
+        columns.push({
+          label: visit,
+          group: header.slice(0, header.length - visit.length - 2),
+          dict,
+        });
+      }
+    }
+    const records = rows.map((row, key) => ({
+      key,
+      cells: fields.flatMap((field, n) => {
+        const dict = getDictionary(field, fulldict);
+        if (dict === null || (dict.scope === 'session' && !field.visits)) {
+          return [];
+        }
+        const cells = expandLongitudinalCells(row[n], n, fields, fulldict);
+        return (cells || []).map((c) => plain(c.value));
+      }),
+    }));
+    return {columns, records};
+  }
+
+  // Inline: one column per field, and a session field lists its visits
+  const columns = fields.map((field, i) => {
+    const dict = getDictionary(field, fulldict);
+    return {
+      label: headers[i],
+      dict,
+      inline: dict !== null && dict.scope === 'session',
+    };
+  });
+  const records = rows.map((row, key) => ({
+    key,
+    cells: row.map((cell, n) => {
+      const dict = columns[n]?.dict;
+      if (!dict || dict.scope !== 'session') {
+        return plain(cell);
+      }
+      const visits = fields[n].visits || dict.visits || [];
+      let sessions: {[id: string]: SessionRowCell} = {};
+      try {
+        sessions = cell ? JSON.parse(cell) : {};
+      } catch (e) {
+        return null;
+      }
+      const listed: string[] = [];
+      for (const visit of visits) {
+        const session = Object.values(sessions).find(
+          (s) => s.VisitLabel === visit
+        );
+        let shown: string|null = null;
+        if (session && dict.cardinality === 'many' && session.values) {
+          shown = joinManyValues(session.values, dict);
+        } else if (session && session.value !== undefined
+            && session.value !== null && session.value !== '') {
+          shown = optionDisplay(cellValue(session.value), dict, enumDisplay);
+        }
+        if (shown !== null || emptyVisits) {
+          listed.push(visit + ': ' + (shown ?? '–'));
+        }
+      }
+      return listed;
+    }),
+  }));
+  return {columns, records};
+}
+
+/**
+ * The query's results in the record table, laid out by visit as the user
+ * chose
+ *
+ * @param {object} props - React props
+ * @param {VisitOrgType} props.visitOrganization - the visit layout
+ * @param {string[]} props.headers - the headers organizeHeaders made
+ * @param {TableRow[]} props.rows - the rows to show
+ * @param {APIQueryField[]} props.fields - the selected fields
+ * @param {FullDictionary} props.fulldictionary - the data dictionary
+ * @param {boolean} props.emptyVisits - whether visits with no data are listed
+ * @param {EnumDisplayTypes} props.enumDisplay - whether options show as labels
+ * @returns {React.ReactElement} - the table
+ */
+function ResultsTable(props: {
+  visitOrganization: VisitOrgType,
+  headers: string[],
+  rows: TableRow[],
+  fields: APIQueryField[],
+  fulldictionary: FullDictionary,
+  emptyVisits: boolean,
+  enumDisplay: EnumDisplayTypes,
+}) {
+  const {t} = useTranslation('dataquery');
+  const {columns, records} = useMemo(() => {
+    try {
+      return layResults(
+        props.visitOrganization,
+        props.headers,
+        props.rows,
+        props.fields,
+        props.fulldictionary,
+        props.emptyVisits,
+        props.enumDisplay,
+      );
+    } catch (e) {
+      // The rows can lag a render behind the layout, as the old table's
+      // formatter also found
+      return {columns: [], records: []};
+    }
+  }, [
+    props.visitOrganization, props.headers, props.rows, props.fields,
+    props.fulldictionary, props.emptyVisits, props.enumDisplay,
+  ]);
+
+  const tableColumns: Column<ResultRecord>[] = columns.map((col, i) => {
+    let kind = columnKind(col.dict, props.enumDisplay);
+    if (col.visit) {
+      const options: {[visit: string]: string} = {};
+      for (const record of records) {
+        const visit = record.cells[i];
+        if (typeof visit === 'string') {
+          options[visit] = visit;
+        }
+      }
+      kind = {type: 'text', filter: {type: 'multiselect', options}};
+    } else if (col.inline) {
+      kind = {type: 'text', filter: {type: 'text'}};
+    }
+    const dict = col.dict;
+    const isLink = dict !== null && dict.type === 'URI'
+      && dict.cardinality !== 'many';
+    return {
+      name: 'c' + i,
+      label: col.label,
+      group: col.group,
+      type: kind.type,
+      filter: kind.filter,
+      sticky: i === 0,
+      groupable: col.visit,
+      /**
+       * The record's value in this column
+       *
+       * @param {ResultRecord} record - the record
+       * @returns {any} - the value
+       */
+      value: (record: ResultRecord) => record.cells[i] ?? null,
+      link: isLink
+        ? (value: unknown) => value ? String(value) : undefined
+        : undefined,
+    };
+  });
+
+  return <RecordTable
+    name="dataqueryResults"
+    title={t('Results', {ns: 'dataquery'})}
+    records={records}
+    columns={tableColumns}
+    recordKey={(record) => record.key}
+    loading={columns.length === 0}
+    csv={{filename: 'data'}}
+  />;
 }
 
 /**

@@ -6,6 +6,7 @@ import Welcome from './welcome';
 import DefineFilters from './definefilters';
 import DefineFields from './definefields';
 import ViewData from './viewdata';
+import QueryWorkspace from './workspace';
 
 import NextSteps from './nextsteps';
 
@@ -150,6 +151,71 @@ function DataQueryApp(props: {
     fetchModuleDictionary(module);
   };
 
+  /**
+   * The field picker, as a page or as a side panel
+   *
+   * @param {string} layout - 'page' or 'panel'
+   * @returns {React.ReactElement} - the picker
+   */
+  const defineFields = (layout: 'page' | 'panel') => <DefineFields
+    layout={layout}
+    allCategories={categories}
+    displayedFields={activeCategory.currentDictionary}
+
+    defaultVisits={visits.default_}
+    onChangeDefaultVisits={visits.modifyDefault}
+    allVisits={visits.all}
+
+    module={activeCategory.module}
+    category={activeCategory.category}
+    onCategoryChange={activeCategory.changeCategory}
+
+    selected={selectedFields}
+    setSelected={fieldActions.setFields}
+
+    onFieldToggle={fieldActions.addRemoveField}
+
+    onChangeVisitList={fieldActions.modifyVisits}
+
+    removeField={fieldActions.remove}
+    onAddAll={fieldActions.addMany}
+    onRemoveAll={fieldActions.removeMany}
+    onClearAll={fieldActions.clear}
+
+    fulldictionary={fulldictionary}
+  />;
+
+  /**
+   * The filter editor
+   *
+   * @returns {React.ReactElement} - the editor
+   */
+  const defineFilters = () => <DefineFilters
+    fields={selectedFields}
+    module={activeCategory.module}
+    category={activeCategory.category}
+
+    displayedFields={activeCategory.currentDictionary}
+
+    categories={categories}
+    onCategoryChange={activeCategory.changeCategory}
+
+    addQueryGroupItem={criteriaActions.addQueryGroupItem}
+    removeQueryGroupItem={criteriaActions.removeQueryGroupItem}
+    addNewQueryGroup={criteriaActions.addNewQueryGroup}
+
+    query={query}
+
+    setQuery={criteriaActions.setCriteria}
+
+    getModuleFields={getModuleFields}
+    fulldictionary={fulldictionary}
+
+    mapModuleName={mapModuleName}
+    mapCategoryName={mapCategoryName}
+    visitLabels={visits.all}
+  />;
+
   switch (activeTab) {
   case 'Info':
     content = <Welcome
@@ -170,63 +236,31 @@ function DataQueryApp(props: {
       mapModuleName={mapModuleName}
       mapCategoryName={mapCategoryName}
       fulldictionary={fulldictionary}
-      onContinue={() => setActiveTab('DefineFields')}
+      onContinue={() => setActiveTab('Query')}
 
       queryAdmin={props.queryAdmin}
     />;
     break;
   case 'DefineFields':
-    content = <DefineFields allCategories={categories}
-      displayedFields={activeCategory.currentDictionary}
-
-      defaultVisits={visits.default_}
-      onChangeDefaultVisits={visits.modifyDefault}
-      allVisits={visits.all}
-
-      module={activeCategory.module}
-      category={activeCategory.category}
-      onCategoryChange={activeCategory.changeCategory}
-
-      selected={selectedFields}
-      setSelected={fieldActions.setFields}
-
-      onFieldToggle={fieldActions.addRemoveField}
-
-      onChangeVisitList={fieldActions.modifyVisits}
-
-      removeField={fieldActions.remove}
-      onAddAll={fieldActions.addMany}
-      onRemoveAll={fieldActions.removeMany}
-      onClearAll={fieldActions.clear}
-
-      fulldictionary={fulldictionary}
-    />;
+    content = defineFields('page');
     break;
   case 'DefineFilters':
-    content = <DefineFilters
+    content = defineFilters();
+    break;
+  case 'Query':
+    content = <QueryWorkspace
+      t={props.t}
       fields={selectedFields}
-      module={activeCategory.module}
-      category={activeCategory.category}
-
-      displayedFields={activeCategory.currentDictionary}
-
-      categories={categories}
-      onCategoryChange={activeCategory.changeCategory}
-
-      addQueryGroupItem={criteriaActions.addQueryGroupItem}
-      removeQueryGroupItem={criteriaActions.removeQueryGroupItem}
-      addNewQueryGroup={criteriaActions.addNewQueryGroup}
-
-      query={query}
-
-      setQuery={criteriaActions.setCriteria}
-
-      getModuleFields={getModuleFields}
+      filters={query}
       fulldictionary={fulldictionary}
-
-      mapModuleName={mapModuleName}
-      mapCategoryName={mapCategoryName}
-      visitLabels={visits.all}
+      onRun={reloadQueries}
+      renderFields={() => defineFields('panel')}
+      renderFilters={defineFilters}
+      onSavedQueries={() => setActiveTab('Info')}
+      onRevert={(fields, filters) => {
+        fieldActions.setFields(fields);
+        criteriaActions.setCriteria(filters);
+      }}
     />;
     break;
   case 'ViewData':
@@ -243,11 +277,12 @@ function DataQueryApp(props: {
   }
   return <div>
     <div>{content}</div>
-    <NextSteps page={activeTab} fields={selectedFields}
+    {activeTab !== 'Query' && <NextSteps page={activeTab}
+      fields={selectedFields}
       filters={query}
       changePage={
         (page) => setActiveTab(page)
-      }/>
+      }/>}
   </div>;
 }
 

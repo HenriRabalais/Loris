@@ -1,13 +1,14 @@
 import React, {useState, useEffect, useRef} from 'react';
-import Select from 'react-select';
-import FilterableSelectGroup from './components/filterableselectgroup';
+import Select from 'jsx/Select';
+import Textbox from 'jsx/Textbox';
+import '../css/definefields.css';
 import getDictionaryDescription from './getdictionarydescription';
-import {CheckboxElement} from 'jsx/Form';
+import Toggle from 'jsx/Toggle';
+import Button from 'jsx/Button';
 import {FullDictionary, FieldDictionary, DictionaryCategory} from './types';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import {APIQueryField, VisitOption} from './types';
 import {useTranslation} from 'react-i18next';
-
 /**
  * Displays a single field to be selected for querying
  *
@@ -22,6 +23,9 @@ import {useTranslation} from 'react-i18next';
  * @param {function} props.onFieldToggle - callback when the item is clicked
  * @param {function} props.onChangeVisitList - callback when the selected visits are changed for this item.
  * @param {string[]} props.defaultVisits - The default visits when the field is added
+ * @param {boolean} props.inheritDefaultVisits - Whether a newly added field starts
+ *                                               on the default visits or on all of
+ *                                               the visits it has data for
  * @returns {React.ReactElement} - A single field
  */
 function QueryField(props: {
@@ -45,6 +49,7 @@ function QueryField(props: {
         visits: string[]
     ) => void,
     defaultVisits: string[],
+    inheritDefaultVisits: boolean,
 }) {
   const {t} = useTranslation('dataquery');
   const item=props.item;
@@ -61,65 +66,41 @@ function QueryField(props: {
       props.resetScrollTo();
     }
   }, [props.scrollTo]);
-
   let visits;
   let selectedVisits: string[];
-
   if (value.scope === 'session') {
-    /**
-     * Callback for React Select to handle selected option
-     * change
-     *
-     * @param {VisitOption[]} newvisits - The newly selected visits
-     * @returns {void}
-     */
-    const selected = (newvisits: readonly VisitOption[]) => {
-      props.onChangeVisitList(
-        props.module,
-        props.category,
-        item,
-        newvisits.map( (visit: VisitOption) => visit.value),
-      );
-    };
-
     const selectOptions: string[] = value.visits || [];
-
     if (props.selected && (typeof props.selected.visits !== 'undefined')) {
       selectedVisits = props.selected.visits;
-    } else {
+    } else if (props.inheritDefaultVisits) {
       selectedVisits = selectOptions.filter((visit: string) => {
         return props.defaultVisits.includes(visit);
       });
+    } else {
+      selectedVisits = selectOptions;
     }
-
     if (props.selected) {
-      visits = <div onClick={(e) => e.stopPropagation()}>
-        <h4>{t('Visits', {ns: 'loris'})}</h4>
-        <Select noOptionsMessage={() => t('No options', {ns: 'loris'})}
-          options={selectOptions.map((visit: string): VisitOption => {
-            return {value: visit, label: visit};
-          })
-          }
-          isMulti
-          onChange={selected}
-          placeholder={t('Select Visits', {ns: 'dataquery'})}
-          value={selectedVisits.map( (visit: string): VisitOption => {
-            return {value: visit, label: visit};
-          })
-          }
-          menuPortalTarget={document.body}
-          styles={
-            {menuPortal:
-                        /**
-                         * Adds appropriate zIndex to the react select's base CSS
-                         *
-                         * @param {object} base - The current CSS
-                         * @returns {object} New CSS with z-index added
-                         */
-                        (base) => ({...base, zIndex: 9999}),
-            }
-          }
-          closeMenuOnSelect={false}
+      const visitOptions: {[visit: string]: string} = {};
+      selectOptions.forEach((visit: string) => {
+        visitOptions[visit] = visit;
+      });
+      visits = <div className="dqt-field-visit-select"
+        onClick={(e) => e.stopPropagation()}>
+        <Select
+          mono
+          options={visitOptions}
+          value={selectedVisits}
+          label={t('Visits', {ns: 'loris'})}
+          searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
+          selectLabel={t('Select All', {ns: 'dataquery'})}
+          deselectLabel={t('Deselect All', {ns: 'dataquery'})}
+          emptyMessage={t('No options', {ns: 'loris'})}
+          onChange={(newvisits) => props.onChangeVisitList(
+            props.module,
+            props.category,
+            item,
+            newvisits,
+          )}
         />
       </div>;
     }
@@ -132,7 +113,11 @@ function QueryField(props: {
       style={{
         cursor: 'pointer',
         display: 'flex',
-        justifyContent: 'space-between',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '12px',
+        marginBottom: '4px',
       }}
       onClick={() => props.onFieldToggle(
         props.module,
@@ -140,14 +125,15 @@ function QueryField(props: {
         item,
         selectedVisits,
       )}>
-      <dl>
-        <dt>{item}</dt>
-        <dd>{value.description} {download}</dd>
+      <dl className="dqt-field-text">
+        <dt className="dqt-field-name">{item}</dt>
+        <dd
+          style={{wordBreak: 'break-word'}}
+        >{value.description} {download}</dd>
       </dl>
       {visits}
     </div>);
 }
-
 /**
  * Render the define fields tab
  *
@@ -169,9 +155,13 @@ function QueryField(props: {
  * @param {DictionaryCategory} props.displayedFields - The category currently selected to display
  * @param {CategoriesAPIReturn} props.allCategories - all categories that exist
  * @param {string[]} props.allVisits - All (non-phantom) visits for this LORIS instance
+ * @param {string} props.layout - 'page' for the picker beside the selected
+ *                                fields, 'panel' for the two stacked in a
+ *                                side panel
  * @returns {React.ReactElement} - The Define Fields page
  */
 function DefineFields(props: {
+    layout?: 'page' | 'panel',
     selected: APIQueryField[],
     onCategoryChange: (module: string, category: string) => void,
     setSelected: (newselected: APIQueryField[]) => void,
@@ -202,18 +192,22 @@ function DefineFields(props: {
 }) {
   const {t} = useTranslation('dataquery');
   const [activeFilter, setActiveFilter] = useState('');
-  const [syncVisits, setSyncVisits] = useState<boolean>(false);
+  const [inheritVisits, setInheritVisits] = useState<boolean>(true);
   const [zoomTo, setZoomTo] = useState<string|null>(null);
-  useEffect(() => {
-    if (!syncVisits) {
-      return;
-    }
+  /**
+   * Set every selected field to the default visits it has data for.
+   *
+   * This acts once, on the fields that are already selected, rather than
+   * standing between the default visits and every future change.
+   *
+   * @returns {void}
+   */
+  const applyVisitsToSelected = () => {
     let modifiedvisits = false;
     props.selected.forEach( (field: APIQueryField) => {
       // Valid visits according to the dictionary
       const category = props.fulldictionary[field.module][field.category];
       const dict = category[field.field];
-
       if (dict.scope == 'candidate') {
         return;
       }
@@ -228,7 +222,7 @@ function DefineFields(props: {
     if (modifiedvisits) {
       props.setSelected([...props.selected]);
     }
-  }, [syncVisits, props.defaultVisits]);
+  };
   const displayed: string[] = Object.keys(
     props.displayedFields || {}
   ).filter((value) => {
@@ -236,7 +230,6 @@ function DefineFields(props: {
       // No filter set
       return true;
     }
-
     // Filter with a case insensitive comparison to either the description or
     // the field name displayed to the user
     const lowerFilter = activeFilter.toLowerCase();
@@ -244,7 +237,6 @@ function DefineFields(props: {
     return (value.toLowerCase().includes(lowerFilter)
         || desc.toLowerCase().includes(lowerFilter));
   });
-
   const fields = displayed.map((item: string) => {
     /**
      * Return true if this element equals
@@ -271,19 +263,9 @@ function DefineFields(props: {
       onFieldToggle={props.onFieldToggle}
       onChangeVisitList={props.onChangeVisitList}
       defaultVisits={props.defaultVisits}
+      inheritDefaultVisits={inheritVisits}
     />;
   });
-
-  /**
-   * Set the filter that is being applied to displayed fields
-   *
-   * @param {React.ChangeEventHandler<HTMLInputElement>} e - The mouse event
-   */
-  const setFilter = (e: React.FormEvent<HTMLInputElement>) => {
-    const target = e.target as HTMLInputElement;
-    setActiveFilter(target.value);
-  };
-
   /**
    * Add all items from the selected category to selected fields
    *
@@ -326,123 +308,231 @@ function DefineFields(props: {
     });
     props.onRemoveAll(toRemove);
   };
+  const categoryOptions: {[key: string]: string} = {};
+  const categoryGroups: {label: string, options: string[]}[] = [];
+  Object.entries(props.allCategories.categories).forEach(
+    ([module, categories]) => {
+      const keys: string[] = [];
+      Object.entries(categories).forEach(([category, label]) => {
+        const key = module + '/' + category;
+        categoryOptions[key] = label as string;
+        keys.push(key);
+      });
+      if (keys.length > 0) {
+        categoryGroups.push({
+          label: props.allCategories.modules[module],
+          options: keys,
+        });
+      }
+    }
+  );
 
-  let fieldList: React.ReactElement|null = null;
+  let fieldList: React.ReactElement = (<>
+    <div className="dqt-toolbar-filter">
+      <Textbox search value="" disabled
+        label={t('Filter', {ns: 'dataquery'})}
+        onChange={() => undefined} />
+    </div>
+    <div className="dqt-toolbar-visits">
+      <Select options={{}} value={[]}
+        disabled
+        label={t('Visits', {ns: 'loris'})}
+        onChange={() => undefined} />
+    </div>
+    <div className="dqt-toolbar-actions">
+      <Button display="secondary" disabled>
+        {t('Add all', {ns: 'dataquery'})}
+      </Button>
+      <Button display="secondary" disabled>
+        {t('Remove all', {ns: 'dataquery'})}
+      </Button>
+    </div>
+  </>);
   if (props.category) {
     // Put into a short variable name for line length
     const mCategories = props.allCategories.categories[props.module];
     const cname = mCategories[props.category];
     let defaultVisits;
     if (props.defaultVisits) {
-      const allVisits = props.allVisits.map((el) => {
-        return {value: el, label: el};
-      });
-      const selectedVisits = props.defaultVisits.map((el) => {
-        return {value: el, label: el};
-      });
-      const selectAllOption = {
-        value: 'ALL',
-        label: t('Select All', {ns: 'dataquery'}),
-      };
-      const visitOptions = selectedVisits.length < allVisits.length ?
-        [selectAllOption, ...allVisits] :
-        allVisits;
-      defaultVisits = <div style={{paddingBottom: '1em', display: 'flex'}}>
-        <h4 style={{paddingRight: '1ex'}}>{t('Default Visits',
-          {ns: 'dataquery'})}</h4>
-        <Select options={visitOptions}
-          isMulti
-          onChange={(newVisits) => {
-            if (newVisits.some((visit) => visit.value === 'ALL')) {
-              props.onChangeDefaultVisits(allVisits);
-              return;
-            }
-            props.onChangeDefaultVisits(newVisits);
-          }}
-          placeholder={t('Select Visits', {ns: 'dataquery'})}
-          noOptionsMessage={() => t('No options', {ns: 'loris'})}
-          menuPortalTarget={document.body}
-          styles={
-            {menuPortal:
-                            /**
-                             * Adds appropriate zIndex to the react select's base CSS
-                             *
-                             * @param {object} base - The current CSS
-                             * @returns {object} New CSS with z-index added
-                             */
-                            (base) => ({...base, zIndex: 9999}),
-            }
+      // Visits the fields in this category actually carry data for, so they
+      // can be listed ahead of the rest of the instance's visits.
+      const categoryVisits: string[] = [];
+      Object.values(props.displayedFields || {}).forEach((dict) => {
+        if (dict.scope !== 'session' || !dict.visits) {
+          return;
+        }
+        dict.visits.forEach((visit) => {
+          if (props.allVisits.includes(visit)
+              && !categoryVisits.includes(visit)
+          ) {
+            categoryVisits.push(visit);
           }
-          value={selectedVisits}
-          closeMenuOnSelect={false}
+        });
+      });
+      const groups = categoryVisits.length > 0
+        && categoryVisits.length < props.allVisits.length ?
+        [
+          {
+            label: t('In this category', {ns: 'dataquery'}),
+            options: categoryVisits,
+          },
+          {
+            label: t('All other visits', {ns: 'dataquery'}),
+            options: props.allVisits.filter(
+              (visit) => !categoryVisits.includes(visit)
+            ),
+          },
+        ] : undefined;
+      const visitOptions: {[visit: string]: string} = {};
+      props.allVisits.forEach((visit) => {
+        visitOptions[visit] = visit;
+      });
+      const inheritLabel = t('New fields use these visits',
+        {ns: 'dataquery'});
+      const sessionFields = props.selected.filter((field) => {
+        const dict = props.fulldictionary[field.module][field.category];
+        return dict[field.field].scope === 'session';
+      }).length;
+      defaultVisits = <div className="dqt-toolbar-visits">
+        <Select
+          mono
+          options={visitOptions}
+          value={props.defaultVisits}
+          groups={groups}
+          label={t('Visits', {ns: 'loris'})}
+          searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
+          selectLabel={t('Select All', {ns: 'dataquery'})}
+          deselectLabel={t('Deselect All', {ns: 'dataquery'})}
+          emptyMessage={t('No options', {ns: 'loris'})}
+          badge={<i
+            className={'fas fa-link visit-inherit-badge'
+              + (inheritVisits ? ' on' : '')}
+            title={inheritLabel} />}
+          footer={<div className="visit-controls">
+            <Toggle
+              name="inheritVisits"
+              label={inheritLabel}
+              checked={inheritVisits}
+              onChange={setInheritVisits} />
+            <Button display="secondary"
+              disabled={sessionFields === 0}
+              onClick={applyVisitsToSelected}>
+              {sessionFields === 1 ?
+                t('Apply to 1 selected field', {ns: 'dataquery'}) :
+                t('Apply to {{count}} selected fields',
+                  {ns: 'dataquery', count: sessionFields})}
+            </Button>
+          </div>}
+          onChange={(visits) => props.onChangeDefaultVisits(
+            visits.map((visit) => ({value: visit, label: visit}))
+          )}
         />
-        <div>
-          <CheckboxElement label={t('Sync with selected fields',
-            {ns: 'dataquery'})}
-          name="syncVisits"
-          value={syncVisits}
-          onUserInput={
-            (name: string, value: boolean) => setSyncVisits(value)
-          } />
-        </div>
       </div>;
     }
-
-    fieldList = (<div>
-      <div style={{display: 'flex', flexWrap: 'wrap',
-        justifyContent: 'space-between'}}>
-        <h2>{
-          t('{{columnName}} fields', {ns: 'dataquery', columnName: cname})
-        }</h2>
-        <div style={{marginTop: '1em',
-          display: 'flex',
-          flexWrap: 'nowrap',
-          flexDirection: 'column',
-        }}>
-          {defaultVisits}
-          <div className="input-group">
-            <input onChange={setFilter}
-              className='form-control'
-              type="text"
-              placeholder={t('Filter within category', {ns: 'dataquery'})}
-              aria-describedby="input-filter-addon"
-              value={activeFilter} />
-            <span className="input-group-addon">
-              <span className="glyphicon glyphicon-search"/>
-            </span>
-          </div>
-          <div style={{margin: '1ex',
-            display: 'flex',
-            flexWrap: 'wrap',
-            flexDirection: 'row',
-            justifyContent: 'space-around',
-          }}>
-            <button type="button" className="btn btn-primary"
-              onClick={addAll}>
-              {t('Add all', {ns: 'dataquery'})}
-            </button>
-            <button type="button" className="btn btn-primary"
-              onClick={removeAll}>
-              {t('Remove all', {ns: 'dataquery'})}
-            </button>
-          </div>
-        </div>
+    fieldList = (<>
+      <div className="dqt-toolbar-filter">
+        <Textbox search value={activeFilter}
+          label={t('Filter', {ns: 'dataquery'})}
+          placeholder={t('Filter within {{category}}',
+            {ns: 'dataquery', category: cname})}
+          clearLabel={t('Clear filter', {ns: 'dataquery'})}
+          onChange={setActiveFilter} />
       </div>
-      <div className="list-group">{fields}</div>
-    </div>);
+      {defaultVisits}
+      <div className="dqt-toolbar-actions">
+        <Button display="secondary" onClick={addAll}>
+          {t('Add all', {ns: 'dataquery'})}
+        </Button>
+        <Button display="secondary" onClick={removeAll}>
+          {t('Remove all', {ns: 'dataquery'})}
+        </Button>
+      </div>
+    </>);
   }
-
+  if (props.layout === 'panel') {
+    return (
+      <div className="dqt-panel">
+        <section className="dqt-panel-selected">
+          <div className="dqt-panel-heading">
+            <h3>
+              {t('Selected fields', {ns: 'dataquery'})}
+              <span className="dqt-panel-count">{props.selected.length}</span>
+            </h3>
+            <Button display="quiet" onClick={props.onClearAll}>
+              {t('Clear', {ns: 'loris'})}
+            </Button>
+          </div>
+          <div className="dqt-panel-selected-list">
+            <SelectedFieldList
+              selected={props.selected}
+              removeField={props.removeField}
+              fulldictionary={props.fulldictionary}
+              setSelected={props.setSelected}
+              snapToView={
+                (module: string, category: string, item: string) => {
+                  setZoomTo(item);
+                  props.onCategoryChange(module, category);
+                }}
+            />
+          </div>
+        </section>
+        <section>
+          <div className="dqt-toolbar">
+            <div className="dqt-toolbar-category">
+              <Select
+                multiple={false}
+                options={categoryOptions}
+                value={props.category ?
+                  [props.module + '/' + props.category] : []}
+                groups={categoryGroups}
+                label={t('Category', {ns: 'dataquery'})}
+                searchPlaceholder={t('Search categories', {ns: 'dataquery'})}
+                emptyMessage={t('No options', {ns: 'loris'})}
+                onChange={(chosen) => {
+                  if (chosen.length === 0) {
+                    return;
+                  }
+                  const [module, category] = chosen[0].split('/');
+                  props.onCategoryChange(module, category);
+                }}
+              />
+            </div>
+            {fieldList}
+          </div>
+          <div className="list-group">{fields}</div>
+        </section>
+      </div>
+    );
+  }
   return (
     <div>
       <div style={{display: 'flex', gap: '2rem', width: '100%'}}>
         <div style={{width: 'calc(70% - 2rem/2)'}}>
-          <h1>{t('Available Fields', {ns: 'dataquery'})}</h1>
-          <FilterableSelectGroup groups={props.allCategories.categories}
-            mapGroupName={(key) => props.allCategories.modules[key]}
-            onChange={props.onCategoryChange}
-          />
-          {fieldList}
+          <div className="dqt-toolbar">
+            <div className="dqt-toolbar-category">
+              <Select
+                multiple={false}
+                options={categoryOptions}
+                value={props.category ?
+                  [props.module + '/' + props.category] : []}
+                groups={categoryGroups}
+                label={t('Category', {ns: 'dataquery'})}
+                searchPlaceholder={t('Search categories', {ns: 'dataquery'})}
+                emptyMessage={t('No options', {ns: 'loris'})}
+                onChange={(chosen) => {
+                  if (chosen.length === 0) {
+                    return;
+                  }
+                  const [module, category] = chosen[0].split('/');
+                  props.onCategoryChange(module, category);
+                }}
+              />
+            </div>
+            {fieldList}
+          </div>
+          <div className="list-group">{fields}</div>
         </div>
+        <div className="dqt-divider" />
         <div style={{
           width: 'calc(30% - 2rem/2)',
           position: 'sticky',
@@ -455,12 +545,12 @@ function DefineFields(props: {
             marginBottom: '1em',
             flexWrap: 'wrap',
           }}>
-            <h2>{t('Selected Fields', {ns: 'dataquery'})}</h2>
-            <div>
-              <button type="button" className="btn btn-primary"
-                style={{marginBottom: 7}}
-                onClick={props.onClearAll}>{t('Clear', {ns: 'loris'})}</button>
-            </div>
+            <h3 style={{marginTop: 0}}>
+              {t('Selected Fields', {ns: 'dataquery'})}
+            </h3>
+            <Button display="quiet" onClick={props.onClearAll}>
+              {t('Clear', {ns: 'loris'})}
+            </Button>
           </div>
           <div style={{
             overflowY: 'auto',
@@ -483,7 +573,6 @@ function DefineFields(props: {
       </div>
     </div>);
 }
-
 /**
  * Render the selected fields
  *
@@ -502,10 +591,10 @@ function SelectedFieldList(props: {
     selected: APIQueryField[],
     setSelected: (newselected: APIQueryField[]) => void,
 }) {
+  const {t} = useTranslation('dataquery');
   const [removingIdx, setRemovingIdx] = useState<number|null>(null);
   const [draggingIdx, setDraggingIdx] = useState<number|null>(null);
   const [droppingIdx, setDroppingIdx] = useState<number|null>(null);
-
   /**
    * Move the currently selected item from draggingIdx to
    * droppingIdx.
@@ -517,12 +606,10 @@ function SelectedFieldList(props: {
       return;
     }
     const newSelected: APIQueryField[] = props.selected;
-
     const removed: APIQueryField = newSelected.splice(draggingIdx, 1)[0];
     const newIdx: number|null = (droppingIdx||0 <= draggingIdx||0)
       ? droppingIdx
       : (droppingIdx - 1);
-
     if (newIdx == null) {
       return;
     }
@@ -535,7 +622,6 @@ function SelectedFieldList(props: {
     setDroppingIdx(null);
     setDraggingIdx(null);
   };
-
   const fields = props.selected.map((item, i) => {
     /**
      * Removes an item from the selected
@@ -546,32 +632,29 @@ function SelectedFieldList(props: {
     const removeField = (item: APIQueryField) => {
       props.removeField(item.module, item.category, item.field);
     };
-    const style: React.CSSProperties = {display: 'flex',
-      flexWrap: 'nowrap' as const,
-      cursor: 'grab',
-      gap: '4px',
-      justifyContent: 'space-between'};
+    let className = 'dqt-selected-field';
     if (removingIdx === i) {
-      style.textDecoration = 'line-through' as const;
+      className += ' removing';
     }
     if (droppingIdx === i) {
-      style.borderTop = 'thin solid black';
+      className += ' dropping';
     }
     if (draggingIdx == i) {
-      style.background = '#f5f5f5';
+      className += ' dragging';
     }
     let fieldvisits;
     if (item.visits) {
-      const style = {
-        fontStyle: 'italic',
-        color: '#aaa',
-        fontSize: '0.7em',
-        wordBreak: 'break-word' as const,
-        marginLeft: 20,
-      };
-      fieldvisits = <dd style={style}>{item.visits.join(', ')}</dd>;
+      const dict = props.fulldictionary[item.module]?.[item.category]
+        ?.[item.field];
+      const every = dict?.visits && dict.visits.length > 0
+        && dict.visits.every((v) => item.visits?.includes(v));
+      fieldvisits = <dd className="dqt-field-visits">
+        {every
+          ? t('All ({{count}})', {ns: 'dataquery', count: item.visits.length})
+          : item.visits.join(', ')}
+      </dd>;
     }
-    return (<div key={i} style={style}
+    return (<div key={i} className={className}
       draggable="true"
       onClick={() => {
         props.snapToView(item.module, item.category, item.field);
@@ -579,16 +662,13 @@ function SelectedFieldList(props: {
       onDragStart={() => {
         setDraggingIdx(i);
       }}
-
       onDragEnd={() => {
         setDraggingIdx(null);
         setDroppingIdx(null);
       }}
-
       onDragEnter={() => {
         setDroppingIdx(i);
       }}
-
       onDragOver ={(e) => {
         e.stopPropagation();
         e.preventDefault();
@@ -640,9 +720,6 @@ function SelectedFieldList(props: {
       onDrop={() => moveSelected()}>&nbsp;
     </div>);
   }
-
   return <div className="list-group">{fields}</div>;
 }
-
-
 export default DefineFields;
