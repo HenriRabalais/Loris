@@ -8,6 +8,8 @@ import type {
   Column, SortKey, ViewState, SavedView, PresetView,
 } from './RecordTable';
 
+declare const loris: {BaseURL: string};
+
 // How long Search waits after the last key before the rows follow, in ms
 const SEARCH_PAUSE = 300;
 
@@ -524,7 +526,7 @@ export function useTableState<R>(
    */
   const downloadCSV = (rows: R[]) => {
     const worker = new Worker(
-      (window as any).loris.BaseURL + '/js/workers/savecsv.js'
+      loris.BaseURL + '/js/workers/savecsv.js'
     );
     worker.addEventListener('message', (e) => {
       if (e.data.cmd === 'SaveCSV') {
