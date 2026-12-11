@@ -9,6 +9,7 @@ import {APIQueryField, FlattenedQuery} from './types';
 import {calcPayload} from './calcpayload';
 import {conditionsIn, queryComplete} from './querypanel';
 import {shortName} from './getdictionarydescription';
+import {ListRow} from './fieldbrowser';
 import '../css/fieldbrowser.css';
 import '../css/queriespanel.css';
 
@@ -239,13 +240,13 @@ function QueriesPanel(props: {
     {saved !== null && <p className="dq-fb-note" aria-live="polite">
       {t('Saved as “{{name}}”.', {ns: 'dataquery', name: saved})}
     </p>}
-    <div className="dq-fb-tabs" role="tablist">
+    <div className="dq-qs-tabs" role="tablist">
       {(Object.keys(tabs) as List[]).map((key) => <button
         key={key} type="button" role="tab"
         aria-selected={list === key}
         onClick={() => setList(key)}>
         {tabs[key]}
-        <span className="dq-fb-count">{lists[key].length}</span>
+        <span className="dq-qs-count">{lists[key].length}</span>
       </button>)}
     </div>
     <Textbox search
@@ -254,7 +255,7 @@ function QueriesPanel(props: {
       label={t('Search queries', {ns: 'dataquery'})}
       placeholder={t('Name, field or person', {ns: 'dataquery'})}
     />
-    <ul className="dq-fb-list">
+    <ul className="dq-rows">
       {shown.map((q) => {
         const title = q.Name || q.AdminName
           || t('Unnamed query', {ns: 'dataquery'});
@@ -278,22 +279,15 @@ function QueriesPanel(props: {
           when = t('Shared by {{people}}',
             {ns: 'dataquery', people: q.SharedBy.join(', ')});
         }
-        return <li key={q.QueryID}
-          className="dq-qs-query">
-          <button type="button" className="dq-fb-field"
-            title={t('Put this query on the page and run it',
-              {ns: 'dataquery'})}
-            onClick={() => load(q)}>
-            <span className="dq-fb-text">
-              <span className="dq-qs-title">{title}</span>
-              <span className="dq-fb-desc">
-                {fieldNames}
-                {conditions > 0 && ' · ' + conditionText}
-              </span>
-              {when && <span className="dq-fb-where">{when}</span>}
-            </span>
-          </button>
-          <div className="dq-qs-tools">
+        return <ListRow key={q.QueryID}
+          title={title}
+          meta={[
+            fieldNames + (conditions > 0 ? ' · ' + conditionText : ''),
+            when,
+          ]}
+          hint={t('Put this query on the page and run it', {ns: 'dataquery'})}
+          onClick={() => load(q)}
+          tools={<>
             <Button display="quiet"
               aria-pressed={!!q.Starred}
               title={q.Starred
@@ -339,7 +333,7 @@ function QueriesPanel(props: {
               <Icon name="pin"
                 className={list === 'study' ? 'dq-qs-on' : ''} />
             </Button>}
-          </div>
+          </>}>
           {renaming === q.QueryID && <div className="dq-qs-inline">
             <Textbox value={newName} onChange={setNewName}
               label={t('Name', {ns: 'dataquery'})} />
@@ -366,7 +360,7 @@ function QueriesPanel(props: {
               {t('Pin', {ns: 'dataquery'})}
             </Button>
           </div>}
-        </li>;
+        </ListRow>;
       })}
     </ul>
     {shown.length === 0 && <p className="dq-fb-note">

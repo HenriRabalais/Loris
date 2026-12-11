@@ -28,11 +28,12 @@
 }
 
 .dq-fb-card-body {
-    padding: var(--space-sm) var(--space-xl) var(--space-md);
+    padding-bottom: var(--space-sm);
 }
 
 .dq-fb-card-tools {
     display: flex;
+    padding: var(--space-sm) var(--space-md) 0;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-sm);
@@ -46,53 +47,52 @@
     white-space: nowrap;
 }
 
-/* A field's button to add or remove it, and its visits once it is added */
-.dq-fb-rows {
+
+
+
+
+
+
+
+
+
+
+
+/* A list of fields or queries, one row each */
+.dq-rows {
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.dq-fb-row {
+.dq-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: var(--space-xs);
-    margin: 0 calc(-1 * var(--space-sm));
 }
 
-.dq-fb-row + .dq-fb-row {
+.dq-row + .dq-row {
     border-top: 1px solid var(--border-subtle);
 }
 
-/* An added field is a selected row: tinted, with a bar along its edge */
-.dq-fb-row:has(.dq-fb-field.on) {
+.dq-row:hover {
+    background: var(--state-hover);
+}
+
+.dq-row.selected {
     background: var(--state-selected);
     box-shadow: inset 3px 0 0 var(--state-selected-solid);
 }
 
-.dq-fb-row .dq-fb-field {
-    padding: var(--space-sm);
+.dq-row > :nth-child(n + 3) {
+    grid-column: 1 / -1;
 }
 
-/* A list of fields to pick from, as when adding a condition */
-.dq-fb-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid var(--border-subtle);
-}
-
-.dq-fb-list > li {
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.dq-fb-field {
+.dq-row-main {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-sm);
-    width: 100%;
-    padding: var(--space-sm) var(--space-xs);
+    min-width: 0;
+    padding: var(--space-sm) var(--space-md);
     border: 0;
     background: none;
     color: var(--text);
@@ -101,27 +101,15 @@
     cursor: pointer;
 }
 
-.dq-fb-field:hover {
-    background: var(--state-hover);
+.dq-row-main:focus-visible {
+    outline: 2px solid var(--field-border-focus);
+    outline-offset: -2px;
 }
 
-.dq-fb-mark {
-    flex: 0 0 auto;
-    display: inline-flex;
+.dq-row-tools {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    margin-top: 1px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    color: var(--text-muted);
-}
-
-.dq-fb-field.on .dq-fb-mark {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--surface);
+    padding-right: var(--space-xs);
 }
 
 .dq-fb-text {

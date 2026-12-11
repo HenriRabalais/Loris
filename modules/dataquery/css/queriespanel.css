@@ -10,20 +10,39 @@
     min-width: 0;
 }
 
-.dq-qs-query {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: start;
-}
 
-.dq-qs-title {
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
 
-.dq-qs-tools {
+
+/* The lists of queries, one tab each */
+.dq-qs-tabs {
     display: flex;
-    padding-top: var(--space-xs);
+    gap: var(--space-lg);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.dq-qs-tabs button {
+    margin-bottom: -1px;
+    padding: var(--space-sm) 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.dq-qs-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--primary);
+    color: var(--text);
+}
+
+.dq-qs-count {
+    margin-left: var(--space-xs);
+    padding: 0 var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
 }
 
 /* A star, share or pin that is on */
@@ -33,11 +52,10 @@
 }
 
 .dq-qs-inline {
-    grid-column: 1 / -1;
     display: flex;
     align-items: flex-end;
     gap: var(--space-sm);
-    padding: 0 var(--space-xs) var(--space-sm);
+    padding: 0 var(--space-md) var(--space-sm);
 }
 
 .dq-qs-inline > :first-child {

@@ -43,6 +43,54 @@ export function FieldText(props: {
   </span>;
 }
 
+/**
+ * A row in one of the side panels' lists of fields or queries
+ *
+ * The row is a button showing what the item is, with its name and a few
+ * details under it, and the item's tools at the end. A row that adds or
+ * removes an item is shaded while the item is chosen.
+ *
+ * @param {object} props - React props
+ * @param {ReactNode} props.title - what the item is
+ * @param {string} props.name - the item's name in the data, if it has one
+ * @param {ReactNode[]} props.meta - details shown after the name
+ * @param {boolean} props.selected - whether the item is chosen, for a row
+ *                                   that adds or removes it
+ * @param {string} props.hint - what clicking the row does
+ * @param {function} props.onClick - callback to call when the row is clicked
+ * @param {ReactNode} props.tools - buttons and menus at the row's end
+ * @param {ReactNode} props.children - shown under the row, across its width
+ * @returns {React.ReactElement} - the row
+ */
+export function ListRow(props: {
+  title: ReactNode,
+  name?: string,
+  meta?: ReactNode[],
+  selected?: boolean,
+  hint?: string,
+  onClick: () => void,
+  tools?: ReactNode,
+  children?: ReactNode,
+}) {
+  const meta = (props.meta || []).filter((m) => !!m);
+  return <li className={'dq-row' + (props.selected ? ' selected' : '')}>
+    <button type="button" className="dq-row-main"
+      title={props.hint}
+      aria-pressed={props.selected}
+      onClick={props.onClick}>
+      <span className="dq-fb-text">
+        <span className="dq-fb-label">{props.title}</span>
+        {(props.name || meta.length > 0) && <span className="dq-fb-meta">
+          {props.name && <span className="dq-fb-name">{props.name}</span>}
+          {meta.map((m, i) => <span key={i}>{m}</span>)}
+        </span>}
+      </span>
+    </button>
+    {props.tools && <div className="dq-row-tools">{props.tools}</div>}
+    {props.children}
+  </li>;
+}
+
 // The most fields the list shows at once; a search narrows the rest
 const SHOWN = 200;
 
@@ -340,40 +388,34 @@ function FieldBrowser(props: {
           {t('Loading the fields…', {ns: 'dataquery'})}
         </p>
         : <div className="dq-fb-card-body">
-          {(cardVisits.length > 0 || shown.some((f) => !isChosen(f)))
+          {(cardVisits.length > 1 || shown.some((f) => !isChosen(f)))
             && <div className="dq-fb-card-tools">
-              {cardVisits.length > 0 && visitsMenu(cardVisits,
+              {cardVisits.length > 1 && visitsMenu(cardVisits,
                 cardChosenVisits, (visits) => setVisits(inCard, visits))}
               {shown.some((f) => !isChosen(f)) && <Button display="quiet"
                 onClick={() => add(shown)}>
                 {t('Add all', {ns: 'dataquery'})}
               </Button>}
             </div>}
-          <ul className="dq-fb-rows">
+          <ul className="dq-rows">
             {shown.slice(0, SHOWN).map((f) => {
               const on = isChosen(f);
               const s = on
                 ? props.selected.find((field) => sameField(field, f))
                 : undefined;
-              const visits = f.dict.scope === 'session' && f.dict.visits
-                ? f.dict.visits : null;
-              return <li key={f.field} className="dq-fb-row">
-                <button type="button"
-                  className={'dq-fb-field' + (on ? ' on' : '')}
-                  aria-pressed={on}
-                  onClick={() => toggle(f)}>
-                  <span className="dq-fb-mark">
-                    <Icon name={on ? 'check' : 'add'} />
-                  </span>
-                  <FieldText
-                    description={stripHTML(f.dict.description)}
-                    name={shortName(f.category, f.field)}
-                  />
-                </button>
-                {s && visits && visitsMenu(visits, s.visits || visits,
+              // A field with a single visit has no visits to choose from
+              const visits = f.dict.scope === 'session'
+                && (f.dict.visits || []).length > 1 ? f.dict.visits : null;
+              const name = shortName(f.category, f.field);
+              return <ListRow key={f.field}
+                title={stripHTML(f.dict.description) || name}
+                name={name}
+                selected={on}
+                onClick={() => toggle(f)}
+                tools={s && visits && visitsMenu(visits, s.visits || visits,
                   (chosenVisits) => setVisits(
                     (field) => sameField(field, f), chosenVisits))}
-              </li>;
+              />;
             })}
           </ul>
           {shown.length > SHOWN && <p className="dq-fb-note">

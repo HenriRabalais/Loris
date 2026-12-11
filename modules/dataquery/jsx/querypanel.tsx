@@ -13,7 +13,7 @@ import {stripHTML, shortName} from './getdictionarydescription';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import {calcPayload} from './calcpayload';
 import {
-  useDictionaryFields, DictionaryField, FieldText,
+  useDictionaryFields, DictionaryField, FieldText, ListRow,
 } from './fieldbrowser';
 import '../css/fieldbrowser.css';
 import '../css/querypanel.css';
@@ -457,18 +457,14 @@ function QueryPanel(props: {
           <Icon name="close" />
         </Button>
       </div>
-      {matches.length > 0 && <ul className="dq-fb-list">
-        {matches.slice(0, SHOWN).map((f) => <li
-          key={f.module + '/' + f.category + '/' + f.field}>
-          <button type="button" className="dq-fb-field"
-            onClick={() => addCondition(path, f)}>
-            <FieldText
-              description={stripHTML(f.dict.description)}
-              name={shortName(f.category, f.field)}
-              where={categoryName(f.module, f.category)}
-            />
-          </button>
-        </li>)}
+      {matches.length > 0 && <ul className="dq-rows">
+        {matches.slice(0, SHOWN).map((f) => <ListRow
+          key={f.module + '/' + f.category + '/' + f.field}
+          title={stripHTML(f.dict.description) || f.field}
+          name={shortName(f.category, f.field)}
+          meta={[categoryName(f.module, f.category)]}
+          onClick={() => addCondition(path, f)}
+        />)}
       </ul>}
       {matches.length > SHOWN && <p className="dq-fb-note">
         {t('Showing {{shown}} of {{count}}. Search to narrow the list.', {
