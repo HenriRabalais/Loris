@@ -39,6 +39,9 @@ export type ColumnFilter = {
 export type Column<R, V = unknown> = {
   name: string,
   label: string,
+  // What the column holds, shown on hover over its header and its label in
+  // the record panel
+  description?: string,
   value(record: R): V,
   display?(value: V, record: R): string,
   format?(value: V, record: R): ReactNode,
@@ -960,7 +963,11 @@ function RecordTable<R>(props: Props<R>) {
                       }
                     }}
                   >
-                    <span>{column.label}</span>
+                    {column.description
+                      ? <Tooltip content={column.description}>
+                        <span>{column.label}</span>
+                      </Tooltip>
+                      : <span>{column.label}</span>}
                     <span className={'rt-sort-icon'
                       + (key && !key.ascending ? ' rt-sort-down' : '')}>
                       <Icon name="sort" />

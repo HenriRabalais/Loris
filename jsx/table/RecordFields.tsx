@@ -1,6 +1,7 @@
 import React, {ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import FieldList from 'jsx/FieldList';
+import Tooltip from 'jsx/Tooltip';
 import {Icon} from './icons';
 import type {Column, RecordLayout} from './RecordTable';
 import './RecordFields.css';
@@ -47,13 +48,24 @@ function RecordFields<R>(props: {
       return column;
     });
   /**
+   * A column's label, with its description on hover when it has one
+   *
+   * @param column - the column
+   */
+  const labelOf = (column: Column<R>): ReactNode => column.description
+    ? <Tooltip content={column.description}>
+      <span>{column.label}</span>
+    </Tooltip>
+    : column.label;
+
+  /**
    * The label and value pairs for some columns
    *
    * @param list - the columns
    */
   const fieldsOf = (list: Column<R>[]) => list.map((column) => ({
     name: column.name,
-    label: column.label,
+    label: labelOf(column),
     value: cell(column, record),
   }));
 
@@ -109,7 +121,7 @@ function RecordFields<R>(props: {
             <dl className="rt-record-facts">
               {facts.map((column) => (
                 <div key={column.name}>
-                  <dt>{column.label}</dt>
+                  <dt>{labelOf(column)}</dt>
                   <dd className={column.type === 'id' ? 'rt-mono' : ''}>
                     {shortOf(column) || props.text(column, record) || '—'}
                   </dd>
@@ -124,7 +136,7 @@ function RecordFields<R>(props: {
                   key={column.name}
                   className={wide.has(column.name) ? 'rt-record-key-wide' : ''}
                 >
-                  <dt>{column.label}</dt>
+                  <dt>{labelOf(column)}</dt>
                   <dd>{shortOf(column) || cell(column, record)}</dd>
                 </div>
               ))}
