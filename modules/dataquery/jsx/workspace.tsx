@@ -72,8 +72,7 @@ function among(field: APIQueryField, fields: APIQueryField[]): boolean {
  * @param {function} props.renderQuery - the query's conditions, given a
  *                                       button to run the query
  * @param {function} props.renderQueries - the saved queries, given what
- *                                         loads one and what runs the
- *                                         query on the page
+ *                                         loads one
  * @param {function} props.onSetQuery - sets the fields and filters, as when
  *                                      reverting to the last run
  * @param {FlattenedQuery[]} props.tabs - the saved queries shown as tabs
@@ -92,7 +91,6 @@ function QueryWorkspace(props: {
   renderQuery: (footer: ReactNode) => ReactNode,
   renderQueries: (
     onLoad: (fields: APIQueryField[], filters: QueryGroup) => void,
-    onRun: () => void,
   ) => ReactNode,
   onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
   tabs: FlattenedQuery[],
@@ -239,8 +237,8 @@ function QueryWorkspace(props: {
   const actions: TableAction[] = [
     {
       name: 'fields',
-      label: t('Fields ({{count}})',
-        {ns: 'dataquery', count: props.fields.length}),
+      label: t('Fields', {ns: 'dataquery'}),
+      count: props.fields.length,
       title: t('Fields', {ns: 'dataquery'}),
       icon: 'columns',
       place: 'title',
@@ -251,9 +249,8 @@ function QueryWorkspace(props: {
     },
     {
       name: 'query',
-      label: conditions > 0
-        ? t('Conditions ({{count}})', {ns: 'dataquery', count: conditions})
-        : t('Conditions', {ns: 'dataquery'}),
+      label: t('Conditions', {ns: 'dataquery'}),
+      count: conditions,
       title: t('Conditions', {ns: 'dataquery'}),
       icon: 'conditions',
       place: 'title',
@@ -278,10 +275,6 @@ function QueryWorkspace(props: {
         props.onSetQuery(fields, filters);
         runOf(fields, filters);
         close();
-      }, () => {
-        if (run === null || changed) {
-          runQuery();
-        }
       }),
     },
     {

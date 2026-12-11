@@ -7,7 +7,7 @@ import Icon from 'jsx/Icon';
 import {QueryGroup} from './querydef';
 import {APIQueryField, FlattenedQuery} from './types';
 import {calcPayload} from './calcpayload';
-import {conditionsIn, queryComplete} from './querypanel';
+import {conditionsIn} from './querypanel';
 import {shortName} from './getdictionarydescription';
 import {ListRow} from './fieldbrowser';
 import '../css/fieldbrowser.css';
@@ -100,12 +100,7 @@ async function patchQuery(id: number, params: string): Promise<boolean> {
  * @param {function} props.reload - fetches the queries again
  * @param {boolean} props.queryAdmin - whether the user can pin queries for
  *                                     the study
- * @param {APIQueryField[]} props.fields - the fields on the page
- * @param {QueryGroup} props.filters - the conditions on the page
  * @param {function} props.onLoad - puts a saved query on the page and runs it
- * @param {function} props.onSaved - runs the query on the page once it is
- *                                   saved, since the server lists only the
- *                                   queries that were run
  * @returns {React.ReactElement} - the panel
  */
 function QueriesPanel(props: {
@@ -123,16 +118,11 @@ function QueriesPanel(props: {
   },
   reload: () => void,
   queryAdmin: boolean,
-  fields: APIQueryField[],
-  filters: QueryGroup,
   onLoad: (fields: APIQueryField[], filters: QueryGroup) => void,
-  onSaved: () => void,
 }) {
   const {t} = useTranslation('dataquery');
   const [list, setList] = useState<List>('recent');
   const [search, setSearch] = useState('');
-  const [name, setName] = useState('');
-  const [saved, setSaved] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<number | null>(null);
   const [pinning, setPinning] = useState<number | null>(null);
   const [newName, setNewName] = useState('');
@@ -154,20 +144,6 @@ function QueriesPanel(props: {
     || q.fields.some((f) => f.field.toLowerCase().includes(needle))
     || (q.SharedBy || []).some((s) => s.toLowerCase().includes(needle)));
 
-  /**
-   * Saves the query on the page under a name
-   *
-   * @returns {Promise<void>}
-   */
-  const saveCurrent = async () => {
-    if (await saveQuery(props.fields, props.filters, name) !== null) {
-      props.onSaved();
-      setSaved(name);
-      setName('');
-      setList('saved');
-      props.reload();
-    }
-  };
 
   /**
    * Puts a saved query on the page
@@ -220,26 +196,6 @@ function QueriesPanel(props: {
     {dateStyle: 'medium', timeStyle: 'short'});
 
   return <div className="dq-fb dq-qs">
-    <div className="dq-qs-save">
-      <Textbox
-        value={name}
-        onChange={(value) => {
-          setName(value);
-          setSaved(null);
-        }}
-        label={t('Name the query on the page', {ns: 'dataquery'})}
-      />
-      <Button display="secondary"
-        disabled={name.trim() === '' || props.fields.length === 0
-          || !queryComplete(props.filters)}
-        onClick={saveCurrent}>
-        <Icon name="bookmark" />
-        {t('Save', {ns: 'loris'})}
-      </Button>
-    </div>
-    {saved !== null && <p className="dq-fb-note" aria-live="polite">
-      {t('Saved as “{{name}}”.', {ns: 'dataquery', name: saved})}
-    </p>}
     <div className="dq-qs-tabs" role="tablist">
       {(Object.keys(tabs) as List[]).map((key) => <button
         key={key} type="button" role="tab"

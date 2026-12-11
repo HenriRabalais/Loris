@@ -139,13 +139,18 @@ export function useDictionaryFields(
  * category, such as an instrument, that opens to list its fields with a
  * checkbox each. A search or the chosen-only switch narrows every card at
  * once. Each chosen visit field has its own visits, and a card can set the
- * visits of all its chosen fields together.
+ * visits of all its chosen fields together. New fields can be limited to
+ * chosen visits for the whole panel.
  *
  * @param {object} props - React props
  * @param {CategoriesAPIReturn} props.categories - every module and category
  * @param {FullDictionary} props.fulldictionary - the modules loaded so far
  * @param {APIQueryField[]} props.selected - the selected fields
  * @param {function} props.setSelected - sets the selected fields
+ * @param {string[]} props.allVisits - every visit of the study
+ * @param {string[]} props.defaultVisits - the visits new fields get
+ * @param {function} props.onChangeDefaultVisits - sets the visits new
+ *                                                 fields get
  * @param {ReactNode} props.footer - shown below the cards, such as a button
  *                                   to run the query
  * @returns {React.ReactElement} - the field browser
@@ -155,6 +160,9 @@ function FieldBrowser(props: {
   fulldictionary: FullDictionary,
   selected: APIQueryField[],
   setSelected: (fields: APIQueryField[]) => void,
+  allVisits: string[],
+  defaultVisits: string[],
+  onChangeDefaultVisits: (visits: string[]) => void,
   footer?: ReactNode,
 }) {
   const {t} = useTranslation('dataquery');
@@ -213,9 +221,15 @@ function FieldBrowser(props: {
     props.fulldictionary[field.module]?.[field.category]?.[field.field]
     || null;
 
+  // Whether new fields are limited to some of the study's visits
+  const limited = props.allVisits.some(
+    (v) => !props.defaultVisits.includes(v)
+  );
+
   /**
-   * The visits a field gets when it is added: those its card's chosen
-   * fields share, or else every visit
+   * The visits a field gets when it is added: the visits for new fields
+   * when they are limited, or else those its card's chosen fields share,
+   * or else every visit
    *
    * @param {DictionaryField} f - the field
    * @returns {string[]|undefined} - the visits, or none for a candidate field
@@ -223,6 +237,13 @@ function FieldBrowser(props: {
   const visitsFor = (f: DictionaryField): string[] | undefined => {
     if (f.dict.scope !== 'session' || !f.dict.visits) {
       return undefined;
+    }
+    if (limited) {
+      const kept = f.dict.visits.filter(
+        (v) => props.defaultVisits.includes(v)
+      );
+      // A field with none of the chosen visits keeps all of its own
+      return kept.length > 0 ? kept : [...f.dict.visits];
     }
     const kept = props.selected
       .filter((s) => s.module === f.module && s.category === f.category
@@ -392,11 +413,13 @@ function FieldBrowser(props: {
           {t('Loading the fields…', {ns: 'dataquery'})}
         </p>
         : <div className="dq-fb-card-body">
-          {(cardVisits.length > 1 || shown.some((f) => !isChosen(f)))
+          {(cardVisits.length > 1
+            || (needle === '' && shown.some((f) => !isChosen(f))))
             && <div className="dq-fb-card-tools">
               {cardVisits.length > 1 && visitsMenu(cardVisits,
                 cardChosenVisits, (visits) => setVisits(inCard, visits))}
-              {shown.some((f) => !isChosen(f)) && <Button display="quiet"
+              {needle === '' && shown.some((f) => !isChosen(f)) && <Button
+                display="quiet"
                 onClick={() => add(shown)}>
                 {t('Add all', {ns: 'dataquery'})}
               </Button>}
@@ -436,6 +459,14 @@ function FieldBrowser(props: {
       ([category, label]) => card(module, category, label as string)
     )
   ).filter((c) => c !== null);
+
+  // The fields the search and the category menu leave
+  const matches = everyField.filter((f) => shows(f) && (shownCards.length === 0
+    || shownCards.includes(f.module + '/' + f.category)));
+  const chosenVisitFields = props.selected.filter((s) => {
+    const dict = dictOf(s);
+    return dict && dict.scope === 'session' && dict.visits;
+  }).length;
 
   const categoryOptions: {[key: string]: string} = {};
   const categoryGroups: {label: string, options: string[]}[] = [];
@@ -497,6 +528,41 @@ function FieldBrowser(props: {
           </Button>
         </Tooltip>}
       </div>
+      <div className="dq-fb-tools">
+        <Select
+          appearance="button"
+          display="count"
+          options={Object.fromEntries(props.allVisits.map((v) => [v, v]))}
+          value={props.defaultVisits}
+          label={t('Visits for new fields', {ns: 'dataquery'})}
+          searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
+          selectLabel={t('Select All', {ns: 'dataquery'})}
+          deselectLabel={t('Deselect All', {ns: 'dataquery'})}
+          onChange={props.onChangeDefaultVisits}
+        />
+        {chosenVisitFields > 0 && <Button display="quiet"
+          onClick={() => setVisits(() => true, props.defaultVisits)}>
+          {t('Apply to chosen fields', {ns: 'dataquery'})}
+        </Button>}
+      </div>
+      {needle !== '' && <div className="dq-fb-tools">
+        <span className="dq-fb-note">
+          {matches.length === 1
+            ? t('1 field', {ns: 'dataquery'})
+            : t('{{count}} fields', {ns: 'dataquery', count: matches.length})}
+        </span>
+        <span>
+          {matches.some((f) => !isChosen(f)) && <Button display="quiet"
+            onClick={() => add(matches)}>
+            {t('Add all', {ns: 'dataquery'})}
+          </Button>}
+          {matches.some(isChosen) && <Button display="quiet"
+            onClick={() => props.setSelected(props.selected.filter(
+              (s) => !matches.some((f) => sameField(f, s))))}>
+            {t('Remove all', {ns: 'dataquery'})}
+          </Button>}
+        </span>
+      </div>}
       {loaded < modules.length && <p className="dq-fb-note" aria-live="polite">
         {t('Loading fields: {{loaded}} of {{total}} modules', {
           ns: 'dataquery', loaded, total: modules.length,

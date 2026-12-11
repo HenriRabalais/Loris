@@ -1,18 +1,4 @@
 /* The saved queries in the results table's side panel */
-.dq-qs-save {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-sm);
-}
-
-.dq-qs-save > :first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-
-
-
 /* The lists of queries, one tab each */
 .dq-qs-tabs {
     display: flex;

@@ -83,6 +83,11 @@ function DataQueryApp(props: {
     fulldictionary={fulldictionary}
     selected={selectedFields}
     setSelected={fieldActions.setFields}
+    allVisits={visits.all}
+    defaultVisits={visits.default_}
+    onChangeDefaultVisits={(chosen) => visits.modifyDefault(
+      chosen.map((visit) => ({value: visit, label: visit}))
+    )}
     footer={footer}
   />;
 
@@ -125,15 +130,12 @@ function DataQueryApp(props: {
     onRun={reloadQueries}
     renderFields={fieldBrowser}
     renderQuery={queryPanel}
-    renderQueries={(onLoad, onRun) => <QueriesPanel
+    renderQueries={(onLoad) => <QueriesPanel
       queries={queries}
       actions={queryActions}
       reload={reloadQueries}
       queryAdmin={props.queryAdmin}
-      fields={selectedFields}
-      filters={query}
       onLoad={onLoad}
-      onSaved={onRun}
     />}
     onSetQuery={(fields, filters) => {
       fieldActions.setFields(fields);

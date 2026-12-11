@@ -547,14 +547,10 @@ msgstr ""
 msgid "Update query"
 msgstr ""
 
-msgid "Fields ({{count}})"
-msgstr ""
 
 msgid "Fields"
 msgstr ""
 
-msgid "Conditions ({{count}})"
-msgstr ""
 
 msgid "Conditions"
 msgstr ""
@@ -737,11 +733,7 @@ msgstr ""
 msgid "Study"
 msgstr ""
 
-msgid "Name the query on the page"
-msgstr ""
 
-msgid "Saved as “{{name}}”."
-msgstr ""
 
 msgid "Search queries"
 msgstr ""
@@ -861,4 +853,19 @@ msgid "All categories"
 msgstr ""
 
 msgid "Search categories"
+msgstr ""
+
+msgid "Visits for new fields"
+msgstr ""
+
+msgid "Apply to chosen fields"
+msgstr ""
+
+msgid "1 field"
+msgstr ""
+
+msgid "{{count}} fields"
+msgstr ""
+
+msgid "Remove all"
 msgstr ""

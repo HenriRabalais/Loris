@@ -15,14 +15,16 @@
 3. Click a field. Assert that: its row is shaded, the card counts it, and `Fields` on the title line counts it. Click it again and assert that it is removed.
 4. Click `Add all` in a card, then the card's reset button. Assert that: only that card's fields are added and removed.
 5. Enter `PSCID` in the search bar. Assert that: only the cards with a matching field show, open, listing only the matching fields.
+   1. Click `Add all` beside the count of matching fields, then `Remove all`. Assert that: every matching field across the cards is added, then removed.
 6. Choose two categories in `Category`. Assert that: only their cards show, open, and clearing the menu brings every card back.
 7. Turn on `Show only chosen fields`. Assert that: only the chosen fields show, under their cards.
-8. Change the visits of one chosen session field, then the visits menu on its card's heading.
+8. Choose two visits in `Visits for new fields` and add a session field such as `VisitLabel`. Assert that: it gets only those visits. Click `Apply to chosen fields` and assert that every chosen session field now has those visits.
+9. Change the visits of one chosen session field, then the visits menu on its card's heading.
    1. Assert that: the field's change applies to that field alone, and the card's change to every chosen field of the card.
    2. Assert that: a visit change shows in the table without running the query again.
    3. Add another field of that card. Assert that: it gets the visits the card's fields share.
-9. Before running the query, drag a column to a new place. Assert that: the fields follow the new order.
-10. After a run, drag a column to a new place and remove a field.
+10. Before running the query, drag a column to a new place. Assert that: the fields follow the new order.
+11. After a run, drag a column to a new place and remove a field.
    1. Assert that: the columns follow the new order, and the removed field leaves the table, without running the query again.
    2. Save the query, load it again, and assert that its columns keep the new order.
 
@@ -68,25 +70,24 @@
 
 1. Click `Saved queries`. Assert that: `Recent` lists each query that was run once, with its fields and conditions.
 2. Enter text in the search bar. Assert that: the list is filtered immediately, by name, field or person.
-3. Enter a name in `Name the query on the page` and click `Save`. Assert that: the query runs, and is listed on `Saved`.
-4. Star a query, share another and rename a third.
+3. Star a query, share another and rename a third.
    1. Assert that: the starred and shared queries are listed on `Starred` and `Shared`, and their buttons show their state.
    2. Assert that: the renamed query shows its new name.
-5. Click a query. Assert that: its fields and conditions are loaded and the query runs.
-6. Assert that: the starred queries, and the queries listed on `Study`, show as tabs before `Saved queries`.
+4. Click a query. Assert that: its fields and conditions are loaded and the query runs.
+5. Assert that: the starred queries, and the queries listed on `Study`, show as tabs before `Saved queries`.
    1. Click a tab. Assert that: its query is loaded and runs, and the tab is underlined.
    2. Change a field or a condition. Assert that: the tab is no longer underlined.
    3. Unstar the query. Assert that: its tab is gone.
    4. Click `Save as a tab` after the tabs and enter a name. Assert that: the query is saved and starred, and shows as a new tab.
-7. Load a named, shared or pinned query, change its fields and conditions, then run it.
+6. Load a named, shared or pinned query, change its fields and conditions, then run it.
    1. Assert that: the saved query still shows its original fields and conditions.
    2. Assert that: the modified query is a new, unnamed entry in `Recent`.
-8. Ensure the pinning icon only appears for users that have the `dataquery_admin` (Data Query Tool: Admin dataquery queries) permission. Users without it should not be able to pin queries.
-9. Click the pinning icon on a query.
+7. Ensure the pinning icon only appears for users that have the `dataquery_admin` (Data Query Tool: Admin dataquery queries) permission. Users without it should not be able to pin queries.
+8. Click the pinning icon on a query.
    1. Assert that: `Pin` stays disabled until the pin has a name and at least one of `Study queries`, `Dashboard` and `Login page` is turned on.
    2. Pin the query with only `Study queries` turned on. Assert that: the query is listed on `Study`, and is **NOT** displayed in the `Study Queries` panel of the LORIS main page.
    3. Pin another query with only `Dashboard` turned on. Assert that: the query is **NOT** listed on `Study`, and is displayed in the `Study Queries` panel of the LORIS main page.
    4. Click the pinned query on the LORIS main page. Assert that: the confirmation message `Loaded query` is displayed and the query is loaded in the data query.
    5. For testing the `Login page` option, check the Login module test plan: `modules/login/test/Login_Statistics_Test_Plan.md`.
-10. Assert that: starred queries are listed in the `Starred Queries` panel of the LORIS main page, and clicking one loads it in the data query.
-11. Unpin a query on the `Study` tab. Assert that: it is no longer listed on `Study` or on the LORIS main page.
+9. Assert that: starred queries are listed in the `Starred Queries` panel of the LORIS main page, and clicking one loads it in the data query.
+10. Unpin a query on the `Study` tab. Assert that: it is no longer listed on `Study` or on the LORIS main page.
