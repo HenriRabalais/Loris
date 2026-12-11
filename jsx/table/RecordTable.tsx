@@ -186,6 +186,9 @@ type Props<R> = {
   viewTabs?: boolean,
   // The module's own tabs, shown after the saved views
   tabs?: ReactNode,
+  // Called with the columns' names in their new order when the user moves
+  // a column
+  onColumnMove?: (order: string[]) => void,
 };
 
 /**
@@ -969,7 +972,12 @@ function RecordTable<R>(props: Props<R>) {
                   onDragLeave={() => setDropTarget('')}
                   onDrop={(e) => {
                     e.preventDefault();
-                    moveColumn(dragged.current, column.name, dropAfter);
+                    const order = moveColumn(
+                      dragged.current, column.name, dropAfter
+                    );
+                    if (order) {
+                      props.onColumnMove?.(order);
+                    }
                     setDropTarget('');
                   }}
                   onDragEnd={() => setDropTarget('')}
@@ -984,9 +992,12 @@ function RecordTable<R>(props: Props<R>) {
                       if (e.altKey && (e.key === 'ArrowLeft'
                         || e.key === 'ArrowRight')) {
                         e.preventDefault();
-                        nudgeColumn(
+                        const order = nudgeColumn(
                           column.name, e.key === 'ArrowLeft' ? -1 : 1
                         );
+                        if (order) {
+                          props.onColumnMove?.(order);
+                        }
                       }
                     }}
                   >

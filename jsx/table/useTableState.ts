@@ -108,16 +108,22 @@ export function useTableState<R>(
    * @param to - the column whose place it takes
    * @param after - whether it goes just after that column rather than just
    *                before it; by default it takes that column's place
+   * @returns the columns' names in their new order, or nothing if none moved
    */
-  const moveColumn = (from: string, to: string, after?: boolean) => {
+  const moveColumn = (
+    from: string,
+    to: string,
+    after?: boolean,
+  ): string[] | undefined => {
     if (from === to || from === lead || to === lead) {
-      return;
+      return undefined;
     }
     const names = orderedColumns.map((c) => c.name).filter((n) => n !== from);
     const rightward = orderedColumns.findIndex((c) => c.name === from)
       < orderedColumns.findIndex((c) => c.name === to);
     names.splice(names.indexOf(to) + ((after ?? rightward) ? 1 : 0), 0, from);
     setOrder(names);
+    return names;
   };
 
   /**
@@ -125,13 +131,12 @@ export function useTableState<R>(
    *
    * @param columnName - the column moved
    * @param by - -1 for left, 1 for right
+   * @returns the columns' names in their new order, or nothing if none moved
    */
   const nudgeColumn = (columnName: string, by: number) => {
     const i = visibleColumns.findIndex((c) => c.name === columnName);
     const target = visibleColumns[i + by];
-    if (target) {
-      moveColumn(columnName, target.name);
-    }
+    return target ? moveColumn(columnName, target.name) : undefined;
   };
 
   const onFiltersChange = props.onFiltersChange;
