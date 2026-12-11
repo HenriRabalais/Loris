@@ -17,13 +17,13 @@ import {queryComplete, conditionsIn} from './querypanel';
 type QueryRun = {
   fields: APIQueryField[],
   filters: QueryGroup,
-  key: string,
 };
 
 /**
- * A key that changes whenever the fields or the filters change. The visits
- * chosen for a field are left out: the server returns every visit, so a
- * change of visits is shown without running the query again.
+ * A key that changes whenever the set of fields or the filters change. The
+ * fields' order and visits are left out: the server returns every visit, and
+ * the table shows the fields in any order, so neither needs the query to run
+ * again.
  *
  * @param {APIQueryField[]} fields - the selected fields
  * @param {QueryGroup} filters - the filters
@@ -32,12 +32,25 @@ type QueryRun = {
 function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
   try {
     return JSON.stringify([
-      fields.map((field) => [field.module, field.category, field.field]),
+      fields.map((field) => field.module + '/' + field.category + '/'
+        + field.field).sort(),
       filters,
     ]);
   } catch (e) {
     return String(Date.now());
   }
+}
+
+/**
+ * Whether a field is among some fields
+ *
+ * @param {APIQueryField} field - the field
+ * @param {APIQueryField[]} fields - the fields
+ * @returns {boolean} - true if it is
+ */
+function among(field: APIQueryField, fields: APIQueryField[]): boolean {
+  return fields.some((f) => f.module === field.module
+    && f.category === field.category && f.field === field.field);
 }
 
 /**
@@ -90,17 +103,18 @@ function QueryWorkspace(props: {
     () => queryKey(props.fields, props.filters),
     [props.fields, props.filters]
   );
-  const changed = run !== null && run.key !== current;
+  // Adding a field or changing a condition needs the query to run again;
+  // removing or moving a field does not.
+  const changed = run !== null
+    && (queryKey([], run.filters) !== queryKey([], props.filters)
+      || props.fields.some((field) => !among(field, run.fields)));
   const canRun = props.fields.length > 0 && queryComplete(props.filters)
     && (run === null || changed);
 
-  // The last run's fields, with the visits currently selected
-  const shownFields = useMemo(() => run === null ? [] : run.fields.map(
-    (field) => {
-      const now = props.fields.find((f) => f.module === field.module
-        && f.category === field.category && f.field === field.field);
-      return now ? {...field, visits: now.visits} : field;
-    }
+  // The selected fields the last run returned, in their current order and
+  // with their current visits
+  const shownFields = useMemo(() => run === null ? [] : props.fields.filter(
+    (field) => among(field, run.fields)
   ), [run, props.fields]);
   const conditions = conditionsIn(props.filters);
 
@@ -124,7 +138,6 @@ function QueryWorkspace(props: {
       visits: field.visits ? [...field.visits] : field.visits,
     })),
     filters: filters.clone(),
-    key: queryKey(fields, filters),
   });
 
   const runLabel = run === null
@@ -240,7 +253,7 @@ function QueryWorkspace(props: {
         ? t('Conditions ({{count}})', {ns: 'dataquery', count: conditions})
         : t('Conditions', {ns: 'dataquery'}),
       title: t('Conditions', {ns: 'dataquery'}),
-      icon: 'people',
+      icon: 'conditions',
       place: 'title',
       /**
        * Opens the query's conditions in the side panel

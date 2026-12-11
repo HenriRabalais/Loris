@@ -148,6 +148,24 @@
     flex: 1 1 auto;
 }
 
+.dq-fb-label {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+/* The field's name and where it comes from, under its description */
+.dq-fb-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-sm);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+}
+
+.dq-fb-meta .dq-fb-name {
+    font-size: inherit;
+}
+
 .dq-fb-name {
     font-family: var(--font-family-mono);
     font-size: var(--font-size-sm);

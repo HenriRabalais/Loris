@@ -284,11 +284,25 @@ function ViewData(props: {
   const headerDisplay: HeaderDisplayType = 'fieldname';
   const [enumDisplay, setEnumDisplay]
         = useState<EnumDisplayTypes>(EnumDisplayTypes.EnumLabel);
-  const queryData = useRunQuery(
+  const ranData = useRunQuery(
     props.queryFields || props.fields,
     props.filters,
     props.onRun
   );
+  // The rows hold the query's fields in the order it ran with; the table
+  // shows them in the order the fields are in now.
+  const ran = props.queryFields;
+  const order = ran ? props.fields.map((field) => ran.findIndex((r) =>
+    r.module === field.module && r.category === field.category
+    && r.field === field.field)) : [];
+  const reordered = ran !== undefined
+    && (order.length !== ran.length || order.some((from, to) => from !== to));
+  const orderKey = order.join(',');
+  const data = useMemo(() => reordered && !ranData.loading
+    ? ranData.data.map((row) => order.map((from) => row[from]))
+    : ranData.data,
+  [ranData.data, ranData.loading, orderKey]);
+  const queryData = {...ranData, data};
   const organizedData = useDataOrganization(
     queryData,
     visitOrganization,
@@ -1136,6 +1150,9 @@ function ResultsTable(props: {
     actions={props.actions}
     tabs={props.tabs}
     emptyMessage={props.emptyMessage}
+    filtersNote={t('Filters narrow the rows already shown, without running '
+      + 'the query again. To choose which candidates the query returns, use '
+      + 'Conditions.', {ns: 'dataquery'})}
     viewTabs={false}
     recordLayout={{title: idColumn?.id, sections}}
     csv={{filename: 'data'}}

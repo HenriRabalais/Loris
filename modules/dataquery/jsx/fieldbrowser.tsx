@@ -18,6 +18,30 @@ export type DictionaryField = {
   dict: FieldDictionary,
 };
 
+/**
+ * A field's description, then its name and where it comes from in a
+ * smaller line, for a list of fields
+ *
+ * @param {object} props - React props
+ * @param {string} props.description - the field's description
+ * @param {string} props.name - the field's name
+ * @param {string} props.where - its category, such as its instrument
+ * @returns {React.ReactElement} - the text
+ */
+export function FieldText(props: {
+  description: string,
+  name: string,
+  where?: string,
+}) {
+  return <span className="dq-fb-text">
+    <span className="dq-fb-label">{props.description || props.name}</span>
+    <span className="dq-fb-meta">
+      <span className="dq-fb-name">{props.name}</span>
+      {props.where && <span className="dq-fb-where">{props.where}</span>}
+    </span>
+  </span>;
+}
+
 // The most fields the list shows at once; a search narrows the rest
 const SHOWN = 200;
 

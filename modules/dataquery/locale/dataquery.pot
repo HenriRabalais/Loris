@@ -695,7 +695,7 @@ msgstr ""
 msgid "Loading the field…"
 msgstr ""
 
-msgid "Test"
+msgid "Operator"
 msgstr ""
 
 msgid "At any of these visits"
@@ -873,4 +873,10 @@ msgid "Save as a tab"
 msgstr ""
 
 msgid "Saves the fields and conditions, and shows the query as a tab."
+msgstr ""
+
+msgid "Conditions choose which candidates the query returns. To narrow the rows already shown, use Filters."
+msgstr ""
+
+msgid "Filters narrow the rows already shown, without running the query again. To choose which candidates the query returns, use Conditions."
 msgstr ""

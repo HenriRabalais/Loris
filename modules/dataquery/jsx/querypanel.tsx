@@ -6,12 +6,15 @@ import Textbox from 'jsx/Textbox';
 import Toggle from 'jsx/Toggle';
 import Button from 'jsx/Button';
 import Icon from 'jsx/Icon';
+import Tooltip from 'jsx/Tooltip';
 import {QueryGroup, QueryTerm} from './querydef';
 import {APIQueryField, FullDictionary, FieldDictionary} from './types';
 import {stripHTML, shortName} from './getdictionarydescription';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import {calcPayload} from './calcpayload';
-import {useDictionaryFields, DictionaryField} from './fieldbrowser';
+import {
+  useDictionaryFields, DictionaryField, FieldText,
+} from './fieldbrowser';
 import '../css/fieldbrowser.css';
 import '../css/querypanel.css';
 
@@ -452,17 +455,11 @@ function QueryPanel(props: {
           key={f.module + '/' + f.category + '/' + f.field}>
           <button type="button" className="dq-fb-field"
             onClick={() => addCondition(path, f)}>
-            <span className="dq-fb-text">
-              <span className="dq-fb-name">
-                {shortName(f.category, f.field)}
-              </span>
-              <span className="dq-fb-desc">
-                {stripHTML(f.dict.description)}
-              </span>
-              <span className="dq-fb-where">
-                {categoryName(f.module, f.category)}
-              </span>
-            </span>
+            <FieldText
+              description={stripHTML(f.dict.description)}
+              name={shortName(f.category, f.field)}
+              where={categoryName(f.module, f.category)}
+            />
           </button>
         </li>)}
       </ul>
@@ -527,15 +524,11 @@ function QueryPanel(props: {
     return <div className={'dq-qp-term'
       + (termComplete(term) ? '' : ' incomplete')}>
       <div className="dq-qp-term-head">
-        <span className="dq-fb-text">
-          <span className="dq-fb-name">
-            {shortName(term.category, term.fieldname)}
-          </span>
-          <span className="dq-fb-desc">{stripHTML(dict.description)}</span>
-          <span className="dq-fb-where">
-            {categoryName(term.module, term.category)}
-          </span>
-        </span>
+        <FieldText
+          description={stripHTML(dict.description)}
+          name={shortName(term.category, term.fieldname)}
+          where={categoryName(term.module, term.category)}
+        />
         {remove}
       </div>
       <div className="dq-qp-term-test">
@@ -543,7 +536,7 @@ function QueryPanel(props: {
           multiple={false}
           options={operators}
           value={[term.op]}
-          label={t('Test', {ns: 'dataquery'})}
+          label={t('Operator', {ns: 'dataquery'})}
           onChange={(chosen) => update((copy) => {
             const was = copy.op;
             copy.op = chosen[0];
@@ -592,8 +585,20 @@ function QueryPanel(props: {
   const groupEditor = (group: QueryGroup, path: Path) => {
     const key = path.join('.');
     const inner = path.length > 0;
-    return <div className={'dq-qp-group' + (inner ? ' inner' : '')}>
-      <div className="dq-qp-group-head">
+    const clearAll = !inner && group.group.length > 0
+      && <Tooltip content={t('Remove every condition', {ns: 'dataquery'})}>
+        <Button display="quiet"
+          aria-label={t('Remove every condition', {ns: 'dataquery'})}
+          onClick={() => props.setQuery(new QueryGroup('and'))}>
+          <Icon name="reset" />
+        </Button>
+      </Tooltip>;
+    return <div className={inner
+      ? 'dq-qp-group inner'
+      : 'dq-qp-group rt-panel-card'}>
+      <div className={inner
+        ? 'dq-qp-group-head'
+        : 'dq-qp-group-head rt-record-card-head rt-panel-card-head'}>
         <span>{t('Match', {ns: 'dataquery'})}</span>
         <Select
           appearance="button"
@@ -614,6 +619,7 @@ function QueryPanel(props: {
           onClick={() => edit((root) => removeAt(root, path))}>
           <Icon name="close" />
         </Button>}
+        {clearAll}
       </div>
       {group.group.map((item, i) => <div key={i} className="dq-qp-item">
         {item instanceof QueryGroup
@@ -621,7 +627,7 @@ function QueryPanel(props: {
           : condition(item, [...path, i])}
       </div>)}
       {adding === key ? picker(path) : <div className="dq-qp-group-actions">
-        <Button display="secondary" onClick={() => {
+        <Button display="quiet" onClick={() => {
           setSearch('');
           setAdding(key);
         }}>
@@ -652,8 +658,14 @@ function QueryPanel(props: {
       : t('{{count}} candidates match', {ns: 'dataquery', count});
   }
 
-  return <div className="dq-fb dq-qp">
-    <p className="dq-qp-count" aria-live="polite">{countText}</p>
+  return <div className="dq-fb dq-qp rt-panel-cards">
+    <div className="dq-qp-intro">
+      <p className="dq-qp-count" aria-live="polite">{countText}</p>
+      <p className="rt-panel-note">
+        {t('Conditions choose which candidates the query returns. To narrow '
+          + 'the rows already shown, use Filters.', {ns: 'dataquery'})}
+      </p>
+    </div>
     {groupEditor(props.query, [])}
     {importing
       ? <CSVImport
@@ -668,12 +680,9 @@ function QueryPanel(props: {
       />
       : <div className="dq-qp-more">
         <Button display="quiet" onClick={() => setImporting(true)}>
+          <Icon name="upload" />
           {t('Import candidates from a CSV file', {ns: 'dataquery'})}
         </Button>
-        {props.query.group.length > 0 && <Button display="quiet"
-          onClick={() => props.setQuery(new QueryGroup('and'))}>
-          {t('Remove every condition', {ns: 'dataquery'})}
-        </Button>}
       </div>}
     {props.footer && <div className="dq-fb-footer">{props.footer}</div>}
   </div>;

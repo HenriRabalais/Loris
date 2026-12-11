@@ -20,7 +20,7 @@
    1. Assert that: the new field has only those two visits on the `Selected` tab.
    2. Click `Apply to selected fields`. Assert that: every selected session field now has those two visits.
 6. On the `Selected` tab, drag a field to a new place, change the visits of a field and remove a field.
-   1. Assert that: after a run, the columns follow the new order.
+   1. Assert that: the columns follow the new order, and a removed field leaves the table, without running the query again.
    2. Assert that: a visit change shows in the table without running the query again.
 
 ## Conditions
@@ -40,7 +40,7 @@
    1. Assert that: a file of candidates is added as one condition listing them.
    2. Assert that: a file of candidates and visits is added as a group with one condition per line.
    3. Assert that: a line that does not match the chosen options is named in an error, and nothing is imported.
-7. Click `Remove every condition`. Assert that: the count is back to every candidate.
+7. Click the reset button beside `Match`. Assert that: the count is back to every candidate.
 
 ## Results
 

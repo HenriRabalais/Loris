@@ -1,21 +1,26 @@
 /* The query's conditions in the results table's side panel */
+.dq-qp-intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
 .dq-qp-count {
     margin: 0;
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius);
-    background: var(--surface-sunken);
     font-weight: 600;
 }
 
+/* The query's own group is a card; a group inside it is set off by a rule
+   down its left side. */
 .dq-qp-group {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
 }
 
 .dq-qp-group.inner {
-    padding-left: var(--space-md);
-    border-left: 2px solid var(--border-strong);
+    margin: var(--space-sm) 0;
+    padding-left: var(--space-lg);
+    border-left: 2px solid var(--border);
 }
 
 .dq-qp-group-head {
@@ -23,10 +28,21 @@
     align-items: center;
     gap: var(--space-sm);
     color: var(--text-muted);
+    font-weight: normal;
 }
 
-.dq-qp-group-head > :last-child:is(button) {
+.dq-qp-group-head > :is(button, span:has(> button)):first-of-type {
     margin-left: auto;
+}
+
+.dq-qp-group.rt-panel-card > .dq-qp-item,
+.dq-qp-group.rt-panel-card > .dq-qp-group-actions,
+.dq-qp-group.rt-panel-card > .dq-qp-picker {
+    margin: 0 var(--space-xl);
+}
+
+.dq-qp-item + .dq-qp-item {
+    border-top: 1px solid var(--border-subtle);
 }
 
 .dq-qp-group-actions,
@@ -36,18 +52,15 @@
     gap: var(--space-sm);
 }
 
+.dq-qp-group-actions {
+    padding: var(--space-sm) 0;
+}
+
 .dq-qp-term {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
-    padding: var(--space-md);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius);
-    background: var(--surface);
-}
-
-.dq-qp-term.incomplete {
-    border-color: var(--warning-border);
+    gap: var(--space-md);
+    padding: var(--space-lg) 0;
 }
 
 .dq-qp-term-head,
@@ -83,8 +96,13 @@
     flex-direction: column;
     gap: var(--space-sm);
     padding: var(--space-md);
-    border: 1px dashed var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.dq-qp-picker {
+    margin-bottom: var(--space-md);
 }
 
 .dq-qp-import-options {

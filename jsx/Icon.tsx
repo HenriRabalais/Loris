@@ -5,8 +5,8 @@ import {
   Bookmark, ChevronRight,
   ChevronUp, ChevronsRight, CircleHelp, Columns3, Download,
   EllipsisVertical, FlaskConical,
-  Funnel, IdCard, Layers, LoaderCircle, MapPin, Pencil, Pin, Plus, RotateCcw,
-  Search, Share2, SlidersHorizontal, Star,
+  Funnel, IdCard, Layers, ListFilter, LoaderCircle, MapPin, Pencil, Pin, Plus,
+  RotateCcw, Search, Share2, SlidersHorizontal, Star, Upload,
   User, UserPlus, Users, X,
 } from 'lucide-react';
 import './Icon.css';
@@ -16,6 +16,7 @@ const glyphs = {
   addPerson: UserPlus,
   bookmark: Bookmark,
   calendar: CalendarDays,
+  conditions: ListFilter,
   chart: ChartColumnStacked,
   check: Check,
   chevronDown: ChevronDown,
@@ -44,6 +45,7 @@ const glyphs = {
   settings: SlidersHorizontal,
   share: Share2,
   star: Star,
+  upload: Upload,
   actions: EllipsisVertical,
   search: Search,
   sort: ArrowUp,
