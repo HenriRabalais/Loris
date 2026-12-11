@@ -935,6 +935,11 @@ function layResults(
             && session.value !== null && session.value !== '') {
           shown = optionDisplay(cellValue(session.value), dict, enumDisplay);
         }
+        // A field with one visit shows its value alone, so the CSV holds
+        // the value
+        if (visits.length === 1) {
+          return shown;
+        }
         if (shown !== null || emptyVisits) {
           listed.push(visit + ': ' + (shown ?? '–'));
         }
