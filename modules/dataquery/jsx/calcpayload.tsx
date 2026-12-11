@@ -6,6 +6,30 @@ import {
   APIQueryCriteriaGroup,
 } from './types';
 /**
+ * A group of conditions as the API takes it, leaving out the groups in it
+ * that hold no condition, which would match no candidate
+ *
+ * @param {QueryGroup} group - the group
+ * @returns {APIQueryCriteriaGroup} - the group for the API
+ */
+function criteriaOf(group: QueryGroup): APIQueryCriteriaGroup {
+  const terms: (APIQueryGroupField | APIQueryCriteriaGroup)[] = [];
+  group.group.forEach((val) => {
+    if (val instanceof QueryTerm) {
+      terms.push(val as APIQueryGroupField);
+    } else if (val instanceof QueryGroup) {
+      const inner = criteriaOf(val);
+      if (inner.group.length > 0) {
+        terms.push(inner);
+      }
+    } else {
+      throw new Error('Invalid query');
+    }
+  });
+  return {operator: group.operator, group: terms};
+}
+
+/**
  * Calculates the payload to submit to the search endpoint
  * to run the query.
  *
@@ -32,19 +56,9 @@ export function calcPayload(
     },
     ),
   };
-  if (filters.group.length > 0) {
-    payload.criteria = {
-      operator: filters.operator,
-      group: filters.group.map( (val) => {
-        if (val instanceof QueryTerm) {
-          return val as APIQueryGroupField;
-        } else if (val instanceof QueryGroup) {
-          return val as APIQueryCriteriaGroup;
-        } else {
-          throw new Error('Invalid query');
-        }
-      }),
-    };
+  const criteria = criteriaOf(filters);
+  if (criteria.group.length > 0) {
+    payload.criteria = criteria;
   }
   return payload;
 }

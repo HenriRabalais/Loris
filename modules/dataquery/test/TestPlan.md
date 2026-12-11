@@ -31,6 +31,8 @@
    2. Close and reopen the panel. Assert that: the same count is shown at once.
 3. Add a condition and leave its value empty. Assert that: it shows `Needs a value.`, the count waits, and `Run query` is hidden.
 4. Click `Group`, set it to match `any` of its conditions and add two conditions to it. Assert that: the count includes candidates matching either condition.
+   1. Remove both conditions of the group. Assert that: the group is removed with the last one.
+   2. Click `Group` and leave the new group empty. Assert that: the count does not change.
 5. Add a condition on a field with several values per session (for example `t1_file` in Imaging Browser) with `exists`, then change it to `does not exist`.
    1. Assert that: both queries run.
    2. Assert that: the two counts add up to the count with no condition, also when the condition is restricted to one visit.

@@ -85,6 +85,24 @@ function groupAt(root: QueryGroup, path: Path): QueryGroup {
 }
 
 /**
+ * Removes a condition or a group, and the groups it leaves empty, up to the
+ * query's own group
+ *
+ * @param {QueryGroup} root - the query's conditions
+ * @param {Path} path - where the condition or group is
+ * @returns {void}
+ */
+function removeAt(root: QueryGroup, path: Path): void {
+  for (let at = path; at.length > 0; at = at.slice(0, -1)) {
+    const parent = groupAt(root, at.slice(0, -1));
+    parent.removeTerm(at[at.length - 1]);
+    if (parent.group.length > 0) {
+      return;
+    }
+  }
+}
+
+/**
  * The operators a field can be compared with
  *
  * @param {FieldDictionary} dict - the field's dictionary
@@ -482,7 +500,7 @@ function QueryPanel(props: {
     const remove = <Button display="quiet"
       title={t('Remove this condition', {ns: 'dataquery'})}
       aria-label={t('Remove this condition', {ns: 'dataquery'})}
-      onClick={() => edit((root) => groupAt(root, parent).removeTerm(index))}>
+      onClick={() => edit((root) => removeAt(root, path))}>
       <Icon name="close" />
     </Button>;
     if (!dict) {
@@ -593,8 +611,7 @@ function QueryPanel(props: {
         {inner && <Button display="quiet"
           title={t('Remove this group', {ns: 'dataquery'})}
           aria-label={t('Remove this group', {ns: 'dataquery'})}
-          onClick={() => edit((root) => groupAt(root, path.slice(0, -1))
-            .removeTerm(path[path.length - 1]))}>
+          onClick={() => edit((root) => removeAt(root, path))}>
           <Icon name="close" />
         </Button>}
       </div>
