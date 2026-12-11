@@ -25,6 +25,19 @@ export function ColumnsMenu<R>(props: {
   const listed = orderedColumns.filter((c) => c.name !== lead);
   const options: {[name: string]: string} = {};
   listed.forEach((c) => options[c.name] = c.label);
+  // Columns under a band are listed under its name, as the table shows them
+  const groups: {label: string, options: string[]}[] = [];
+  listed.forEach((c) => {
+    if (!c.group) {
+      return;
+    }
+    const group = groups.find((g) => g.label === c.group);
+    if (group) {
+      group.options.push(c.name);
+    } else {
+      groups.push({label: c.group, options: [c.name]});
+    }
+  });
   return (
     <Select
       appearance="button"
@@ -32,6 +45,7 @@ export function ColumnsMenu<R>(props: {
       iconOnly={props.iconOnly}
       label={t('Columns')}
       options={options}
+      groups={groups.length > 0 ? groups : undefined}
       value={visibleColumns.map((c) => c.name).filter((n) => n !== lead)}
       display="label"
       searchPlaceholder={t('Find a column…')}
