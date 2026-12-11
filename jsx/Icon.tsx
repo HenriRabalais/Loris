@@ -5,8 +5,8 @@ import {
   ChevronRight,
   ChevronUp, ChevronsRight, CircleHelp, Columns3, Download,
   EllipsisVertical, FlaskConical,
-  Funnel, IdCard, Layers, LoaderCircle, MapPin, Plus, RotateCcw, Save,
-  Search,
+  Funnel, IdCard, Layers, LoaderCircle, MapPin, Pencil, Pin, Plus, RotateCcw,
+  Save, Search, Share2, Star,
   User, UserPlus, Users, X,
 } from 'lucide-react';
 import './Icon.css';
@@ -36,8 +36,12 @@ const glyphs = {
   study: Brain,
   people: Users,
   person: User,
+  pin: Pin,
   place: MapPin,
+  rename: Pencil,
   reset: RotateCcw,
+  share: Share2,
+  star: Star,
   actions: EllipsisVertical,
   save: Save,
   search: Search,
