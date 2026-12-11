@@ -7,7 +7,7 @@ import Icon from 'jsx/Icon';
 import {QueryGroup} from './querydef';
 import {APIQueryField, FlattenedQuery} from './types';
 import {calcPayload} from './calcpayload';
-import {conditionsIn} from './querypanel';
+import {conditionsIn, queryComplete} from './querypanel';
 import {shortName} from './getdictionarydescription';
 import '../css/fieldbrowser.css';
 import '../css/queriespanel.css';
@@ -102,6 +102,9 @@ async function patchQuery(id: number, params: string): Promise<boolean> {
  * @param {APIQueryField[]} props.fields - the fields on the page
  * @param {QueryGroup} props.filters - the conditions on the page
  * @param {function} props.onLoad - puts a saved query on the page and runs it
+ * @param {function} props.onSaved - runs the query on the page once it is
+ *                                   saved, since the server lists only the
+ *                                   queries that were run
  * @returns {React.ReactElement} - the panel
  */
 function QueriesPanel(props: {
@@ -122,6 +125,7 @@ function QueriesPanel(props: {
   fields: APIQueryField[],
   filters: QueryGroup,
   onLoad: (fields: APIQueryField[], filters: QueryGroup) => void,
+  onSaved: () => void,
 }) {
   const {t} = useTranslation('dataquery');
   const [list, setList] = useState<List>('recent');
@@ -156,6 +160,7 @@ function QueriesPanel(props: {
    */
   const saveCurrent = async () => {
     if (await saveQuery(props.fields, props.filters, name) !== null) {
+      props.onSaved();
       setSaved(name);
       setName('');
       setList('saved');
@@ -224,7 +229,8 @@ function QueriesPanel(props: {
         label={t('Name the query on the page', {ns: 'dataquery'})}
       />
       <Button display="secondary"
-        disabled={name.trim() === '' || props.fields.length === 0}
+        disabled={name.trim() === '' || props.fields.length === 0
+          || !queryComplete(props.filters)}
         onClick={saveCurrent}>
         <Icon name="bookmark" />
         {t('Save', {ns: 'loris'})}

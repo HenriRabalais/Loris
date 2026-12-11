@@ -130,7 +130,7 @@ function DataQueryApp(props: {
     onRun={reloadQueries}
     renderFields={fieldBrowser}
     renderQuery={queryPanel}
-    renderQueries={(onLoad) => <QueriesPanel
+    renderQueries={(onLoad, onRun) => <QueriesPanel
       queries={queries}
       actions={queryActions}
       reload={reloadQueries}
@@ -138,6 +138,7 @@ function DataQueryApp(props: {
       fields={selectedFields}
       filters={query}
       onLoad={onLoad}
+      onSaved={onRun}
     />}
     onSetQuery={(fields, filters) => {
       fieldActions.setFields(fields);

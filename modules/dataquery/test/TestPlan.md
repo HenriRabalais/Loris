@@ -63,7 +63,7 @@
 
 1. Click `Saved queries`. Assert that: `Recent` lists each query that was run once, with its fields and conditions.
 2. Enter text in the search bar. Assert that: the list is filtered immediately, by name, field or person.
-3. Enter a name in `Name the query on the page` and click `Save`. Assert that: the query is listed on `Saved`.
+3. Enter a name in `Name the query on the page` and click `Save`. Assert that: the query runs, and is listed on `Saved`.
 4. Star a query, share another and rename a third.
    1. Assert that: the starred and shared queries are listed on `Starred` and `Shared`, and their buttons show their state.
    2. Assert that: the renamed query shows its new name.

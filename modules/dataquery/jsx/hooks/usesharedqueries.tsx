@@ -115,7 +115,7 @@ function useSharedQueries(): SharedQueriesType {
    *
    * @returns {void}
    */
-  const reloadQueries = () => setLoadQueriesForce(loadQueriesForce+1);
+  const reloadQueries = () => setLoadQueriesForce((count) => count + 1);
   const [setStarQueryID, setStarAction] = useStarredQueries(reloadQueries);
   const [setShareQueryID, setShareAction] = useShareQueries(reloadQueries);
 

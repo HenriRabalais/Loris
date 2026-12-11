@@ -57,7 +57,8 @@ function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
  * @param {function} props.renderQuery - the query's conditions, given a
  *                                       button to run the query
  * @param {function} props.renderQueries - the saved queries, given what
- *                                         loads one
+ *                                         loads one and what runs the
+ *                                         query on the page
  * @param {function} props.onSetQuery - sets the fields and filters, as when
  *                                      reverting to the last run
  * @param {FlattenedQuery[]} props.tabs - the saved queries shown as tabs
@@ -76,6 +77,7 @@ function QueryWorkspace(props: {
   renderQuery: (footer: ReactNode) => ReactNode,
   renderQueries: (
     onLoad: (fields: APIQueryField[], filters: QueryGroup) => void,
+    onRun: () => void,
   ) => ReactNode,
   onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
   tabs: FlattenedQuery[],
@@ -261,6 +263,10 @@ function QueryWorkspace(props: {
         props.onSetQuery(fields, filters);
         runOf(fields, filters);
         close();
+      }, () => {
+        if (run === null || changed) {
+          runQuery();
+        }
       }),
     },
     {
