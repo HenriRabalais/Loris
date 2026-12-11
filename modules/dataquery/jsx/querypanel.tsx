@@ -556,7 +556,6 @@ function QueryPanel(props: {
         />
       </div>
       {dict.scope === 'session' && dict.visits && <Select
-        mono
         options={visitOptions}
         value={term.visits || dict.visits}
         label={t('At any of these visits', {ns: 'dataquery'})}

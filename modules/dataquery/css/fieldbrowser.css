@@ -9,6 +9,12 @@
     gap: var(--space-sm);
 }
 
+.dq-fb-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-sm);
+}
+
 .dq-fb-tools {
     display: flex;
     align-items: center;
@@ -138,7 +144,6 @@
 }
 
 .dq-fb-name {
-    font-family: var(--font-family-mono);
     font-size: var(--font-size-sm);
     overflow-wrap: anywhere;
 }

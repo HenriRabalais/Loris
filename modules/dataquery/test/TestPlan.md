@@ -11,16 +11,18 @@
 1. Click `Fields`.
    1. Assert that: the side panel lists one card for each instrument or category, folded.
    2. Assert that: the note `Loading fields` counts the modules until every module has loaded.
-2. Open a card with its chevron. Assert that: its fields are listed with a checkbox each, the description first and the field name under it.
-3. Tick a field. Assert that: the card counts it, and `Fields` on the title line counts it. Untick it and assert that it is removed.
+2. Open a card with its chevron. Assert that: its fields are listed one row each, the description first and the field name under it.
+3. Click a field. Assert that: its row is shaded, the card counts it, and `Fields` on the title line counts it. Click it again and assert that it is removed.
 4. Click `Add all` in a card, then the card's reset button. Assert that: only that card's fields are added and removed.
 5. Enter `PSCID` in the search bar. Assert that: only the cards with a matching field show, open, listing only the matching fields.
-6. Turn on `Show only chosen fields`. Assert that: only the chosen fields show, under their cards.
-7. Change the visits of one chosen session field, then the visits menu on its card's heading.
+6. Choose two categories in `Category`. Assert that: only their cards show, open, and clearing the menu brings every card back.
+7. Turn on `Show only chosen fields`. Assert that: only the chosen fields show, under their cards.
+8. Change the visits of one chosen session field, then the visits menu on its card's heading.
    1. Assert that: the field's change applies to that field alone, and the card's change to every chosen field of the card.
    2. Assert that: a visit change shows in the table without running the query again.
-   3. Tick another field of that card. Assert that: it gets the visits the card's fields share.
-8. After a run, drag a column to a new place and untick a field.
+   3. Add another field of that card. Assert that: it gets the visits the card's fields share.
+9. Before running the query, drag a column to a new place. Assert that: the fields follow the new order.
+10. After a run, drag a column to a new place and remove a field.
    1. Assert that: the columns follow the new order, and the removed field leaves the table, without running the query again.
    2. Save the query, load it again, and assert that its columns keep the new order.
 

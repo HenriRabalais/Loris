@@ -6,7 +6,9 @@ import Textbox from 'jsx/Textbox';
 import Icon from 'jsx/Icon';
 import {useDismiss} from 'jsx/table/useDismiss';
 import {TableAction} from 'jsx/table/RecordTable';
-import ViewData, {ResultsTable, EnumDisplayTypes} from './viewdata';
+import ViewData, {
+  ResultsTable, EnumDisplayTypes, inColumnOrder,
+} from './viewdata';
 import {APIQueryField, FlattenedQuery, FullDictionary} from './types';
 import {queryParts} from './queriespanel';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
@@ -309,6 +311,8 @@ function QueryWorkspace(props: {
     {run === null
       ? <ResultsTable
         idle
+        onColumnMove={(order) => props.onSetQuery(
+          inColumnOrder(props.fields, order), props.filters)}
         actions={actions}
         tabs={tabs}
         visitOrganization="inline"

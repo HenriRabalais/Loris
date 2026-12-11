@@ -430,18 +430,8 @@ function ViewData(props: {
    * @param {string[]} order - the columns' names in their new order
    * @returns {void}
    */
-  const onColumnMove = (order: string[]) => {
-    /**
-     * Where a field's first column is. A field's columns are named after
-     * it, one for each visit when the visits are columns.
-     *
-     * @param {APIQueryField} field - the field
-     * @returns {number} - the column's position
-     */
-    const at = (field: APIQueryField) => order.findIndex((name) =>
-      name === fieldId(field) || name.startsWith(fieldId(field) + '@'));
-    props.onReorder?.([...props.fields].sort((a, b) => at(a) - at(b)));
-  };
+  const onColumnMove = (order: string[]) =>
+    props.onReorder?.(inColumnOrder(props.fields, order));
   return <ResultsTable
     actions={props.actions}
     tabs={props.tabs}
@@ -1303,5 +1293,25 @@ function organizeHeaders(
   }
 }
 
-export {ResultsTable, EnumDisplayTypes};
+/**
+ * The fields sorted into the order of their columns
+ *
+ * @param {APIQueryField[]} fields - the fields
+ * @param {string[]} order - the columns' names, in order
+ * @returns {APIQueryField[]} - the fields in that order
+ */
+function inColumnOrder(fields: APIQueryField[], order: string[]) {
+  /**
+   * Where a field's first column is. A field's columns are named after
+   * it, one for each visit when the visits are columns.
+   *
+   * @param {APIQueryField} field - the field
+   * @returns {number} - the column's position
+   */
+  const at = (field: APIQueryField) => order.findIndex((name) =>
+    name === fieldId(field) || name.startsWith(fieldId(field) + '@'));
+  return [...fields].sort((a, b) => at(a) - at(b));
+}
+
+export {ResultsTable, EnumDisplayTypes, inColumnOrder};
 export default ViewData;

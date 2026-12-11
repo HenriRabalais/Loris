@@ -160,6 +160,8 @@ function FieldBrowser(props: {
   const {t} = useTranslation('dataquery');
   const [search, setSearch] = useState('');
   const [onlyChosen, setOnlyChosen] = useState(false);
+  // The cards chosen in the category menu, as module/category
+  const [shownCards, setShownCards] = useState<string[]>([]);
   // The cards opened by hand
   const [opened, setOpened] = useState<Set<string>>(new Set());
 
@@ -312,7 +314,6 @@ function FieldBrowser(props: {
   ) => <Select
     appearance="button"
     display="count"
-    mono
     options={Object.fromEntries(options.map((v) => [v, v]))}
     value={value}
     label={t('Visits', {ns: 'loris'})}
@@ -332,6 +333,9 @@ function FieldBrowser(props: {
    */
   const card = (module: string, category: string, label: string) => {
     const key = module + '/' + category;
+    if (shownCards.length > 0 && !shownCards.includes(key)) {
+      return null;
+    }
     const fields = byCard.get(key) || [];
     const shown = fields.filter(shows);
     if (narrowing && shown.length === 0) {
@@ -433,15 +437,50 @@ function FieldBrowser(props: {
     )
   ).filter((c) => c !== null);
 
+  const categoryOptions: {[key: string]: string} = {};
+  const categoryGroups: {label: string, options: string[]}[] = [];
+  Object.entries(props.categories.categories).forEach(([module, cats]) => {
+    const keys = Object.entries(cats).map(([category, label]) => {
+      categoryOptions[module + '/' + category] = label as string;
+      return module + '/' + category;
+    });
+    if (keys.length > 0) {
+      categoryGroups.push({
+        label: props.categories.modules[module],
+        options: keys,
+      });
+    }
+  });
+
   return <div className="dq-fb rt-panel-cards">
     <div className="dq-fb-find">
-      <Textbox search
-        value={search}
-        onChange={setSearch}
-        label={t('Search fields', {ns: 'dataquery'})}
-        placeholder={t('Name or description', {ns: 'dataquery'})}
-        clearLabel={t('Clear search', {ns: 'dataquery'})}
-      />
+      <div className="dq-fb-search">
+        <Textbox search
+          value={search}
+          onChange={setSearch}
+          label={t('Search fields', {ns: 'dataquery'})}
+          placeholder={t('Name or description', {ns: 'dataquery'})}
+          clearLabel={t('Clear search', {ns: 'dataquery'})}
+        />
+        <Select
+          options={categoryOptions}
+          groups={categoryGroups}
+          clearable
+          value={shownCards}
+          label={t('Category', {ns: 'dataquery'})}
+          placeholder={t('All categories', {ns: 'dataquery'})}
+          searchPlaceholder={t('Search categories', {ns: 'dataquery'})}
+          selectLabel={t('Select All', {ns: 'dataquery'})}
+          deselectLabel={t('Deselect All', {ns: 'dataquery'})}
+          clearLabel={t('All categories', {ns: 'dataquery'})}
+          onChange={(chosen) => {
+            // A card picked from the menu opens
+            setOpened(new Set([...opened,
+              ...chosen.filter((key) => !shownCards.includes(key))]));
+            setShownCards(chosen);
+          }}
+        />
+      </div>
       <div className="dq-fb-tools">
         <Toggle
           name="onlyChosen"
@@ -465,11 +504,12 @@ function FieldBrowser(props: {
       </p>}
     </div>
     {cards}
-    {narrowing && cards.length === 0 && <p className="rt-panel-note">
-      {onlyChosen && needle === ''
-        ? t('No fields yet.', {ns: 'dataquery'})
-        : t('No fields match.', {ns: 'dataquery'})}
-    </p>}
+    {(narrowing || shownCards.length > 0) && cards.length === 0
+      && <p className="rt-panel-note">
+        {onlyChosen && needle === ''
+          ? t('No fields yet.', {ns: 'dataquery'})
+          : t('No fields match.', {ns: 'dataquery'})}
+      </p>}
     {props.footer && <div className="dq-fb-footer">{props.footer}</div>}
   </div>;
 }

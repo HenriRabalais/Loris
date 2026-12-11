@@ -853,3 +853,12 @@ msgstr ""
 
 msgid "No fields match."
 msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "Search categories"
+msgstr ""
