@@ -1,0 +1,116 @@
+/* The query's conditions in the results table's side panel */
+.dq-qp-count {
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    font-weight: 600;
+}
+
+.dq-qp-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.dq-qp-group.inner {
+    padding-left: var(--space-md);
+    border-left: 2px solid var(--border-strong);
+}
+
+.dq-qp-group-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    color: var(--text-muted);
+}
+
+.dq-qp-group-head > :last-child:is(button) {
+    margin-left: auto;
+}
+
+.dq-qp-group-actions,
+.dq-qp-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.dq-qp-term {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.dq-qp-term.incomplete {
+    border-color: var(--warning-border);
+}
+
+.dq-qp-term-head,
+.dq-qp-picker-head,
+.dq-qp-import-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+}
+
+.dq-qp-term-head > :first-child,
+.dq-qp-picker-head > :first-child,
+.dq-qp-import-head > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dq-qp-term-test {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: var(--space-sm);
+}
+
+.dq-qp-needs {
+    margin: 0;
+    color: var(--warning-strong);
+    font-size: var(--font-size-sm);
+}
+
+.dq-qp-picker,
+.dq-qp-import {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+}
+
+.dq-qp-import-options {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: var(--space-sm);
+}
+
+/* A date or time, which the shared text box does not offer */
+.dq-qp-native {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    font-weight: normal;
+}
+
+.dq-qp-native > span {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+}
+
+.dq-qp-native > input {
+    height: var(--control-height);
+    padding: 0 var(--space-sm);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-sm);
+    background: var(--field-bg);
+    font: inherit;
+}

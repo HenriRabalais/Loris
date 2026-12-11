@@ -6,9 +6,12 @@ import fetchDataStream from 'jslib/fetchDataStream';
 
 import DataTable from 'jsx/DataTable';
 import RecordTable, {
-  Column, ColumnFilter, ColumnType,
+  Column, ColumnFilter, ColumnType, TableAction,
 } from 'jsx/table/RecordTable';
 import {SelectElement, CheckboxElement} from 'jsx/Form';
+import Select from 'jsx/Select';
+import Toggle from 'jsx/Toggle';
+import Icon from 'jsx/Icon';
 import {APIQueryField, APIQueryObject} from './types';
 import {QueryGroup} from './querydef';
 import {FullDictionary, FieldDictionary} from './types';
@@ -195,6 +198,8 @@ function ProgressBar(props: {type: string, value: number, max: number}) {
 type RunQueryType = {
   loading: boolean,
   data: string[][],
+  // Rows received so far; data holds them only once the run finishes
+  received: number,
   totalcount: number,
 };
 /**
@@ -213,9 +218,13 @@ function useRunQuery(
   const [expectedResults, setExpectedResults] = useState<number>(0);
   const [resultData, setResultData] = useState<string[][]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [received, setReceived] = useState<number>(0);
 
   useEffect(() => {
+    // A newer run replaces this one, and this one's late rows are dropped
+    let stale = false;
     setLoading(true);
+    setReceived(0);
     const payload: APIQueryObject = calcPayload(fields, filters);
     fetch(
       '/dataquery/queries',
@@ -243,7 +252,9 @@ function useRunQuery(
           }
         ).then((resp) => resp.json()
         ).then( (json) => {
-          setExpectedResults(json.count);
+          if (!stale) {
+            setExpectedResults(json.count);
+          }
         });
         fetchDataStream(
           '/dataquery/queries/' + data.QueryID + '/run',
@@ -251,12 +262,16 @@ function useRunQuery(
             resultbuffer.push(row);
           },
           () => {
-            if (resultbuffer.length % 10 == 0) {
-              setResultData([...resultbuffer]);
+            if (!stale) {
+              setReceived(resultbuffer.length);
             }
           },
           () => {
-            setResultData([...resultbuffer]);
+            if (stale) {
+              return;
+            }
+            setReceived(resultbuffer.length);
+            setResultData(resultbuffer);
             setLoading(false);
           },
           'post',
@@ -271,10 +286,14 @@ function useRunQuery(
         });
       }
     );
+    return () => {
+      stale = true;
+    };
   }, [fields, filters]);
   return {
     loading: loading,
     data: resultData,
+    received: received,
     totalcount: expectedResults,
   };
 }
@@ -293,6 +312,8 @@ type DataOrganizationType = {
  * @param {string} headerDisplay - The display to use for the headers
  * @param {APIQueryField[]} fields - The fields that need to be organized
  * @param {FullDictionary} fulldictionary - The full dictionary of all selected modules
+ * @param {string} refreshKey - lays the rows out again when it changes, such
+ *                              as when the fields' visits change
  * @returns {object} - the headers and data re-organised according to the user's selection
  */
 function useDataOrganization(
@@ -300,7 +321,8 @@ function useDataOrganization(
   visitOrganization: VisitOrgType,
   headerDisplay: HeaderDisplayType,
   fields: APIQueryField[],
-  fulldictionary: FullDictionary
+  fulldictionary: FullDictionary,
+  refreshKey = '',
 ) : DataOrganizationType {
   const [tableData, setTableData] = useState<TableRow[]>([]);
   const [orgStatus, setOrgStatus]
@@ -335,7 +357,10 @@ function useDataOrganization(
         setOrgStatus('done');
       });
     });
-  }, [visitOrganization, headerDisplay, queryData.loading, queryData.data]);
+  }, [
+    visitOrganization, headerDisplay, queryData.loading, queryData.data,
+    refreshKey,
+  ]);
   return {
     'headers': headers,
     'data': tableData,
@@ -354,7 +379,11 @@ function useDataOrganization(
  * @param {QueryGroup} props.filters - The selected filters
  * @param {object} props.fulldictionary - the data dictionary
  * @param {function} props.onRun - Callback for when the query is run
- * @param {boolean} props.compact - Whether the display options sit on one row
+ * @param {APIQueryField[]} props.queryFields - The fields the query runs on,
+ *                                    when the visits shown can differ
+ * @param {boolean} props.compact - Whether the results show in the record
+ *                                   table, with its layout in the toolbar
+ * @param {TableAction[]} props.actions - the record table's own actions
  * @returns {React.ReactElement} - The ViewData tab
  */
 function ViewData(props: {
@@ -363,25 +392,37 @@ function ViewData(props: {
     filters: QueryGroup,
     onRun: () => void
     fulldictionary: FullDictionary,
+    queryFields?: APIQueryField[],
     compact?: boolean,
+    actions?: TableAction[],
 }) {
   const {t} = props;
   const [visitOrganization, setVisitOrganization]
         = useState<VisitOrgType>('inline');
   const [headerDisplay, setHeaderDisplay]
-        = useState<HeaderDisplayType>('fieldnamedesc');
+        = useState<HeaderDisplayType>(
+          props.compact ? 'fieldname' : 'fieldnamedesc'
+        );
   const [enumDisplay, setEnumDisplay]
         = useState<EnumDisplayTypes>(EnumDisplayTypes.EnumLabel);
-  const queryData = useRunQuery(props.fields, props.filters, props.onRun);
+  const queryData = useRunQuery(
+    props.queryFields || props.fields,
+    props.filters,
+    props.onRun
+  );
   const organizedData = useDataOrganization(
     queryData,
     visitOrganization,
     headerDisplay,
     props.fields,
-    props.fulldictionary
+    props.fulldictionary,
+    props.queryFields
+      ? JSON.stringify(props.fields.map((field) => field.visits))
+      : '',
   );
   const [emptyVisits, setEmptyVisits] = useState<boolean>(!props.compact);
-  const [showEmptyCandidates, setShowEmptyCandidates] = useState<boolean>(true);
+  const [showEmptyCandidates, setShowEmptyCandidates]
+        = useState<boolean>(!props.compact);
   const [tableStyle, setTableStyle] = useState<'record'|'classic'>('record');
 
   // Candidate scoped fields are skipped when looking for data, so the filter
@@ -391,11 +432,147 @@ function ViewData(props: {
     return !dict || dict.scope !== 'candidate';
   });
 
+  /**
+   * Whether a row has data in any field that is not candidate scoped
+   *
+   * @param row - The row to check
+   * @returns - true if row has data
+   */
+  const rowHasData = (row: TableRow): boolean => {
+    // Cross-sectional mode prepends a 'Visit' column, so field indices are offset by 1
+    const offset = visitOrganization === 'crosssection' ? 1 : 0;
+
+    for (let i = 0; i < props.fields.length; i++) {
+      const field = props.fields[i];
+      const dict = getDictionary(field, props.fulldictionary);
+
+      if (dict && dict.scope === 'candidate') {
+        continue;
+      }
+
+      // Check if this field has any data (accounting for offset)
+      const rowIndex = i + offset;
+      if (rowIndex < row.length) {
+        const cellValue = row[rowIndex];
+
+        // Basic null/empty check
+        if (cellValue === null || cellValue === '') {
+          continue;
+        }
+
+        // Outside Cross-sectional mode, a session scoped cell holds
+        // every visit as JSON
+        if (dict && dict.scope === 'session' &&
+            visitOrganization !== 'crosssection') {
+          try {
+            const visits: unknown[] = Object.values(
+              JSON.parse(cellValue)
+            );
+            const hasData = visits.some((visit) => {
+              if (typeof visit !== 'object' || visit === null) {
+                return false;
+              }
+              const cell = visit as SessionRowCell;
+
+              if (cell.value !== undefined
+                  && cell.value !== null
+                  && cell.value !== '') {
+                return true;
+              }
+
+              // Fields with cardinality many hold 'values'
+              if (cell.values !== undefined && cell.values !== null) {
+                const valueKeys = Object.keys(cell.values);
+                if (valueKeys.length > 0) {
+                  return true;
+                }
+              }
+
+              return false;
+            });
+
+            if (hasData) {
+              return true; // Has actual session data
+            }
+          } catch (e) {
+            // If parsing fails, treat as no data
+            continue;
+          }
+        } else {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  if (props.compact) {
+    const done = !queryData.loading && organizedData.status === 'done';
+    // Fetching the rows takes most of the time, laying them out the rest.
+    let progress = 0;
+    if (queryData.loading) {
+      progress = queryData.totalcount
+        ? 90 * queryData.received / queryData.totalcount
+        : 0;
+    } else if (organizedData.status === 'headers') {
+      progress = 90;
+    } else if (organizedData.status === 'data' && queryData.data.length) {
+      progress = 90 + 10 * organizedData.progress / queryData.data.length;
+    }
+    let rows: TableRow[] = [];
+    if (done) {
+      rows = (showEmptyCandidates || !hasNonCandidateFields)
+        ? organizedData.data
+        : organizedData.data.filter(rowHasData);
+    }
+    const layouts = {
+      inline: t('One row per candidate', {ns: 'dataquery'}),
+      crosssection: t('One row per visit', {ns: 'dataquery'}),
+      longitudinal: t('Visits as columns', {ns: 'dataquery'}),
+    };
+    return <ResultsTable
+      actions={props.actions}
+      visitOrganization={visitOrganization}
+      headers={done ? organizedData.headers : []}
+      rows={rows}
+      fields={props.fields}
+      fulldictionary={props.fulldictionary}
+      emptyVisits={false}
+      enumDisplay={enumDisplay}
+      loading={!done}
+      progress={done ? undefined : progress}
+      emptyMessage={hasNonCandidateFields && !showEmptyCandidates
+        ? t('No candidates have data in these fields.', {ns: 'dataquery'})
+        : t('No candidates match the query.', {ns: 'dataquery'})}
+      controls={<>
+        <Select
+          appearance="button"
+          multiple={false}
+          icon={<Icon name="calendar" />}
+          options={layouts}
+          value={[visitOrganization]}
+          onChange={(chosen) => {
+            if (chosen.length > 0) {
+              setVisitOrganization(chosen[0] as VisitOrgType);
+            }
+          }}
+        />
+        <Toggle
+          name="emptycandidates"
+          checked={showEmptyCandidates || !hasNonCandidateFields}
+          disabled={!hasNonCandidateFields}
+          onChange={setShowEmptyCandidates}
+          label={t('Candidates with no data', {ns: 'dataquery'})}
+        />
+      </>}
+    />;
+  }
+
   let queryTable;
   if (queryData.loading) {
     queryTable = <ProgressBar
       type='loading'
-      value={queryData.data.length}
+      value={queryData.received}
       max={queryData.totalcount} />;
   } else {
     switch (organizedData['status']) {
@@ -415,80 +592,6 @@ function ViewData(props: {
       break;
     case 'done':
       try {
-        /**
-         * Whether a row has data in any field that is not candidate scoped
-         *
-         * @param row - The row to check
-         * @returns - true if row has data
-         */
-        const rowHasData = (row: TableRow): boolean => {
-          // Cross-sectional mode prepends a 'Visit' column, so field indices are offset by 1
-          const offset = visitOrganization === 'crosssection' ? 1 : 0;
-
-          for (let i = 0; i < props.fields.length; i++) {
-            const field = props.fields[i];
-            const dict = getDictionary(field, props.fulldictionary);
-
-            if (dict && dict.scope === 'candidate') {
-              continue;
-            }
-
-            // Check if this field has any data (accounting for offset)
-            const rowIndex = i + offset;
-            if (rowIndex < row.length) {
-              const cellValue = row[rowIndex];
-
-              // Basic null/empty check
-              if (cellValue === null || cellValue === '') {
-                continue;
-              }
-
-              // Outside Cross-sectional mode, a session scoped cell holds
-              // every visit as JSON
-              if (dict && dict.scope === 'session' &&
-                  visitOrganization !== 'crosssection') {
-                try {
-                  const visits: unknown[] = Object.values(
-                    JSON.parse(cellValue)
-                  );
-                  const hasData = visits.some((visit) => {
-                    if (typeof visit !== 'object' || visit === null) {
-                      return false;
-                    }
-                    const cell = visit as SessionRowCell;
-
-                    if (cell.value !== undefined
-                        && cell.value !== null
-                        && cell.value !== '') {
-                      return true;
-                    }
-
-                    // Fields with cardinality many hold 'values'
-                    if (cell.values !== undefined && cell.values !== null) {
-                      const valueKeys = Object.keys(cell.values);
-                      if (valueKeys.length > 0) {
-                        return true;
-                      }
-                    }
-
-                    return false;
-                  });
-
-                  if (hasData) {
-                    return true; // Has actual session data
-                  }
-                } catch (e) {
-                  // If parsing fails, treat as no data
-                  continue;
-                }
-              } else {
-                return true;
-              }
-            }
-          }
-          return false;
-        };
-
         // Filter out empty candidates if toggle is off. In Cross-sectional
         // mode each row is a single visit, so this also drops empty visits.
         const filteredData = (showEmptyCandidates || !hasNonCandidateFields)
@@ -585,7 +688,7 @@ function ViewData(props: {
     />
   );
   return <div className="dataquery-view-container">
-    <div className={props.compact ? 'dq-view-options' : undefined}>
+    <div>
       <SelectElement
         name='tablestyle'
         options={{
@@ -1300,9 +1403,12 @@ function organizedFormatter(
   }
 }
 
-type ResultRecord = {key: number, cells: unknown[]};
+type ResultRecord = {key: string|number, cells: unknown[]};
 
 type ResultColumn = {
+  // Names the column for the table's sort, filters and URL, the same in
+  // every run
+  id: string,
   label: string,
   group?: string,
   dict: FieldDictionary|null,
@@ -1311,6 +1417,16 @@ type ResultColumn = {
   // A session field in the inline layout, one value per visit
   inline?: boolean,
 };
+
+/**
+ * The name a field's column takes in the record table
+ *
+ * @param {APIQueryField} field - the field
+ * @returns {string} - the name
+ */
+function fieldId(field: APIQueryField): string {
+  return field.module + '.' + field.category + '.' + field.field;
+}
 
 /**
  * The value of an option as the user chose to see it, its label or its value
@@ -1355,7 +1471,10 @@ function columnKind(
   switch (dict.type) {
   case 'integer':
   case 'decimal':
-    return {type: 'number', filter: {type: 'text'}};
+    // A field with several values per candidate shows them as text
+    return dict.cardinality === 'many'
+      ? {type: 'text', filter: {type: 'text'}}
+      : {type: 'number', filter: {type: 'number-range'}};
   case 'date':
     return {type: 'date', filter: {type: 'date-range'}};
   case 'enumeration': {
@@ -1422,13 +1541,26 @@ function layResults(
   if (org === 'crosssection') {
     return {
       columns: [
-        {label: headers[0], dict: null, visit: true},
+        {id: 'visit', label: headers[0], dict: null, visit: true},
         ...fields.map((field, i) => ({
+          id: fieldId(field),
           label: headers[i + 1],
           dict: getDictionary(field, fulldict),
         })),
       ],
-      records: rows.map((row, key) => ({key, cells: row.map(plain)})),
+      // A session field shows only the visits chosen for it
+      records: rows.map((row, key) => ({
+        key,
+        cells: row.map((cell, n) => {
+          const field = fields[n - 1];
+          const dict = n === 0 ? null : getDictionary(field, fulldict);
+          if (dict && dict.scope === 'session' && field.visits
+              && !field.visits.includes(String(row[0]))) {
+            return null;
+          }
+          return plain(cell);
+        }),
+      })),
     };
   }
 
@@ -1442,12 +1574,13 @@ function layResults(
         continue;
       }
       if (dict.scope === 'candidate') {
-        columns.push({label: headers[h++], dict});
+        columns.push({id: fieldId(field), label: headers[h++], dict});
         continue;
       }
       for (const visit of field.visits || []) {
         const header = headers[h++];
         columns.push({
+          id: fieldId(field) + '@' + visit,
           label: visit,
           group: header.slice(0, header.length - visit.length - 2),
           dict,
@@ -1472,6 +1605,7 @@ function layResults(
   const columns = fields.map((field, i) => {
     const dict = getDictionary(field, fulldict);
     return {
+      id: fieldId(field),
       label: headers[i],
       dict,
       inline: dict !== null && dict.scope === 'session',
@@ -1514,6 +1648,33 @@ function layResults(
 }
 
 /**
+ * Keys each record by its candidate's identifier, and its visit in the one row
+ * per visit layout, when an identifier such as the PSCID is among the fields,
+ * so a record keeps its key when the rows are laid out again. Otherwise the
+ * records keep their position as their key.
+ *
+ * @param {ResultRecord[]} records - the records, keyed by position
+ * @param {ResultColumn[]} columns - the columns
+ * @returns {ResultRecord[]} - the records with their keys
+ */
+function keyByCandidate(
+  records: ResultRecord[],
+  columns: ResultColumn[],
+): ResultRecord[] {
+  const id = columns.findIndex((col) => col.dict?.cardinality === 'unique');
+  if (id === -1) {
+    return records;
+  }
+  const visit = columns.findIndex((col) => col.visit);
+  const keys = records.map((record) => String(record.cells[id])
+    + (visit === -1 ? '' : '@' + String(record.cells[visit])));
+  if (new Set(keys).size !== keys.length) {
+    return records;
+  }
+  return records.map((record, i) => ({...record, key: keys[i]}));
+}
+
+/**
  * The query's results in the record table, laid out by visit as the user
  * chose
  *
@@ -1525,6 +1686,13 @@ function layResults(
  * @param {FullDictionary} props.fulldictionary - the data dictionary
  * @param {boolean} props.emptyVisits - whether visits with no data are listed
  * @param {EnumDisplayTypes} props.enumDisplay - whether options show as labels
+ * @param {boolean} props.loading - whether the rows are still coming
+ * @param {number} props.progress - how far the loading is, out of 100
+ * @param {ReactNode} props.controls - more controls for the toolbar
+ * @param {string} props.emptyMessage - what shows when no row matches
+ * @param {TableAction[]} props.actions - the table's own actions
+ * @param {boolean} props.idle - whether no query has run yet, so the table
+ *                               shows the fields' columns and no rows
  * @returns {React.ReactElement} - the table
  */
 function ResultsTable(props: {
@@ -1535,9 +1703,15 @@ function ResultsTable(props: {
   fulldictionary: FullDictionary,
   emptyVisits: boolean,
   enumDisplay: EnumDisplayTypes,
+  loading?: boolean,
+  progress?: number,
+  controls?: ReactNode,
+  emptyMessage?: string,
+  actions?: TableAction[],
+  idle?: boolean,
 }) {
   const {t} = useTranslation('dataquery');
-  const {columns, records} = useMemo(() => {
+  const laid = useMemo(() => {
     try {
       return layResults(
         props.visitOrganization,
@@ -1557,6 +1731,16 @@ function ResultsTable(props: {
     props.visitOrganization, props.headers, props.rows, props.fields,
     props.fulldictionary, props.emptyVisits, props.enumDisplay,
   ]);
+  // Until the rows are laid out, the table shows a column per field
+  const waiting = laid.columns.length === 0;
+  const columns: ResultColumn[] = waiting
+    ? props.fields.map((field) => ({
+      id: fieldId(field),
+      label: field.field,
+      dict: getDictionary(field, props.fulldictionary),
+    }))
+    : laid.columns;
+  const records = waiting ? [] : keyByCandidate(laid.records, columns);
 
   const tableColumns: Column<ResultRecord>[] = columns.map((col, i) => {
     let kind = columnKind(col.dict, props.enumDisplay);
@@ -1576,8 +1760,9 @@ function ResultsTable(props: {
     const isLink = dict !== null && dict.type === 'URI'
       && dict.cardinality !== 'many';
     return {
-      name: 'c' + i,
+      name: col.id,
       label: col.label,
+      description: col.dict?.description,
       group: col.group,
       type: kind.type,
       filter: kind.filter,
@@ -1602,7 +1787,12 @@ function ResultsTable(props: {
     records={records}
     columns={tableColumns}
     recordKey={(record) => record.key}
-    loading={columns.length === 0}
+    loading={!props.idle && (waiting || props.loading)}
+    progress={props.progress}
+    controls={props.controls}
+    actions={props.actions}
+    emptyMessage={props.emptyMessage}
+    viewTabs={false}
     csv={{filename: 'data'}}
   />;
 }
@@ -1724,4 +1914,5 @@ function organizeHeaders(
   }
 }
 
+export {ResultsTable, EnumDisplayTypes};
 export default ViewData;

@@ -84,6 +84,11 @@ function useBreadcrumbs(
       });
     }
 
+    // The query page is the whole tool, so it has no trail to show
+    const trail = document.getElementById('breadcrumbs');
+    if (trail) {
+      trail.hidden = activeTab === 'Query';
+    }
     if (breadcrumbsRoot) {
       breadcrumbsRoot.render(
         <Breadcrumbs

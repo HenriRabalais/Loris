@@ -1,11 +1,11 @@
 import {useMemo, useState, ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
-import Icon from 'jsx/Icon';
-import Modal from 'jsx/Modal';
-import ViewData from './viewdata';
+import {TableAction} from 'jsx/table/RecordTable';
+import ViewData, {ResultsTable, EnumDisplayTypes} from './viewdata';
 import {APIQueryField, FullDictionary} from './types';
 import {QueryGroup} from './querydef';
+import {queryComplete} from './querypanel';
 import '../css/workspace.css';
 
 type QueryRun = {
@@ -31,7 +31,9 @@ function countConditions(group: QueryGroup): number {
 }
 
 /**
- * A key that changes whenever the fields, their visits or the filters change
+ * A key that changes whenever the fields or the filters change. The visits
+ * chosen for a field are left out: the server returns every visit, so a
+ * change of visits is shown without running the query again.
  *
  * @param {APIQueryField[]} fields - the selected fields
  * @param {QueryGroup} filters - the filters
@@ -39,16 +41,20 @@ function countConditions(group: QueryGroup): number {
  */
 function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
   try {
-    return JSON.stringify([fields, filters]);
+    return JSON.stringify([
+      fields.map((field) => [field.module, field.category, field.field]),
+      filters,
+    ]);
   } catch (e) {
     return String(Date.now());
   }
 }
 
 /**
- * The data query on one page: the fields in a panel on the left, the results
- * on the right, and the filters in a dialog. A query runs when the user asks
- * for it, since a large one takes several seconds.
+ * The data query on one page: the results in the record table, with the
+ * field browser in its side panel and the query's actions in its toolbar. A
+ * query runs when the user asks for it, since a large one takes several
+ * seconds.
  *
  * @param {object} props - React props
  * @param {any} props.t - useTranslation
@@ -56,11 +62,14 @@ function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
  * @param {QueryGroup} props.filters - the filters
  * @param {FullDictionary} props.fulldictionary - the data dictionary
  * @param {function} props.onRun - called when a query runs
- * @param {function} props.renderFields - the field picker
- * @param {function} props.renderFilters - the filter editor
- * @param {function} props.onSavedQueries - opens the saved queries
- * @param {function} props.onRevert - puts back the fields and filters of the
- *                                    last run
+ * @param {function} props.renderFields - the field browser, given a button
+ *                                        to run the query
+ * @param {function} props.renderQuery - the query's conditions, given a
+ *                                       button to run the query
+ * @param {function} props.renderQueries - the saved queries, given what
+ *                                         loads one
+ * @param {function} props.onSetQuery - sets the fields and filters, as when
+ *                                      reverting to the last run
  * @returns {React.ReactElement} - the page
  */
 function QueryWorkspace(props: {
@@ -69,14 +78,14 @@ function QueryWorkspace(props: {
   filters: QueryGroup,
   fulldictionary: FullDictionary,
   onRun: () => void,
-  renderFields: () => ReactNode,
-  renderFilters: () => ReactNode,
-  onSavedQueries: () => void,
-  onRevert: (fields: APIQueryField[], filters: QueryGroup) => void,
+  renderFields: (footer: ReactNode) => ReactNode,
+  renderQuery: (footer: ReactNode) => ReactNode,
+  renderQueries: (
+    onLoad: (fields: APIQueryField[], filters: QueryGroup) => void,
+  ) => ReactNode,
+  onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
 }) {
   const {t} = useTranslation('dataquery');
-  const [fieldsOpen, setFieldsOpen] = useState(true);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [run, setRun] = useState<QueryRun | null>(null);
 
   const current = useMemo(
@@ -84,6 +93,17 @@ function QueryWorkspace(props: {
     [props.fields, props.filters]
   );
   const changed = run !== null && run.key !== current;
+  const canRun = props.fields.length > 0 && queryComplete(props.filters)
+    && (run === null || changed);
+
+  // The last run's fields, with the visits as they are chosen now
+  const shownFields = useMemo(() => run === null ? [] : run.fields.map(
+    (field) => {
+      const now = props.fields.find((f) => f.module === field.module
+        && f.category === field.category && f.field === field.field);
+      return now ? {...field, visits: now.visits} : field;
+    }
+  ), [run, props.fields]);
   const conditions = countConditions(props.filters);
 
   /**
@@ -91,95 +111,116 @@ function QueryWorkspace(props: {
    *
    * @returns {void}
    */
-  const runQuery = () => setRun({
-    fields: props.fields.map((field) => ({
+  const runQuery = () => runOf(props.fields, props.filters);
+
+  /**
+   * Runs a query
+   *
+   * @param {APIQueryField[]} fields - its fields
+   * @param {QueryGroup} filters - its conditions
+   * @returns {void}
+   */
+  const runOf = (fields: APIQueryField[], filters: QueryGroup) => setRun({
+    fields: fields.map((field) => ({
       ...field,
       visits: field.visits ? [...field.visits] : field.visits,
     })),
-    filters: props.filters.clone(),
-    key: current,
+    filters: filters.clone(),
+    key: queryKey(fields, filters),
   });
 
-  let status = '';
-  if (props.fields.length === 0) {
-    status = t('Add a field to start', {ns: 'dataquery'});
-  } else if (changed) {
-    status = t('Changed since the last run', {ns: 'dataquery'});
-  }
+  const runLabel = run === null
+    ? t('Run query', {ns: 'dataquery'})
+    : t('Update query', {ns: 'dataquery'});
+
+  const runButton = canRun &&
+    <Button display="primary" onClick={runQuery}>{runLabel}</Button>;
+
+  const actions: TableAction[] = [
+    {
+      name: 'fields',
+      label: t('Fields ({{count}})',
+        {ns: 'dataquery', count: props.fields.length}),
+      title: t('Fields', {ns: 'dataquery'}),
+      icon: 'columns',
+      /**
+       * Opens the field browser in the side panel
+       */
+      renderForm: () => props.renderFields(runButton),
+    },
+    {
+      name: 'query',
+      label: conditions > 0
+        ? t('Query ({{count}})', {ns: 'dataquery', count: conditions})
+        : t('Query', {ns: 'dataquery'}),
+      title: t('Query', {ns: 'dataquery'}),
+      /**
+       * Opens the query's conditions in the side panel
+       */
+      renderForm: () => props.renderQuery(runButton),
+    },
+    {
+      name: 'saved',
+      label: t('Queries', {ns: 'dataquery'}),
+      title: t('Queries', {ns: 'dataquery'}),
+      /**
+       * Opens the saved queries; loading one puts it on the page and runs it
+       *
+       * @param {function} close - closes the panel
+       */
+      renderForm: (close) => props.renderQueries((fields, filters) => {
+        props.onSetQuery(fields, filters);
+        runOf(fields, filters);
+        close();
+      }),
+    },
+    {
+      name: 'revert',
+      label: t('Revert', {ns: 'dataquery'}),
+      show: changed,
+      /**
+       * Puts back the fields and filters of the last run
+       */
+      onClick: () => run !== null && props.onSetQuery(
+        run.fields.map((field) => ({...field})),
+        run.filters.clone()
+      ),
+    },
+    {
+      name: 'run',
+      label: runLabel,
+      primary: true,
+      show: canRun,
+      onClick: runQuery,
+    },
+  ];
 
   return <div className="dq-workspace">
-    <div className="dq-workspace-bar">
-      <Button
-        display="secondary"
-        aria-expanded={fieldsOpen}
-        onClick={() => setFieldsOpen(!fieldsOpen)}
-      >
-        <Icon name={fieldsOpen ? 'chevronLeft' : 'columns'} />
-        {t('Fields', {ns: 'dataquery'})}
-        <span className="dq-workspace-count">{props.fields.length}</span>
-      </Button>
-      <Button display="secondary" onClick={() => setFiltersOpen(true)}>
-        <Icon name="filter" />
-        {t('Filters', {ns: 'dataquery'})}
-        {conditions > 0 &&
-          <span className="dq-workspace-count">{conditions}</span>}
-      </Button>
-      <Button
-        display="primary"
-        disabled={props.fields.length === 0 || (run !== null && !changed)}
-        onClick={runQuery}
-      >
-        {run === null
-          ? t('Run query', {ns: 'dataquery'})
-          : t('Update query', {ns: 'dataquery'})}
-      </Button>
-      {changed && run !== null && (
-        <Button
-          display="quiet"
-          onClick={() => props.onRevert(
-            run.fields.map((field) => ({...field})),
-            run.filters.clone()
-          )}
-        >
-          {t('Revert', {ns: 'dataquery'})}
-        </Button>
-      )}
-      <span className="dq-workspace-status" aria-live="polite">{status}</span>
-      <span className="dq-workspace-spacer" />
-      <Button display="quiet" onClick={props.onSavedQueries}>
-        {t('Saved queries', {ns: 'dataquery'})}
-      </Button>
-    </div>
-    <div className="dq-workspace-body">
-      {fieldsOpen && (
-        <aside className="dq-workspace-fields">
-          {props.renderFields()}
-        </aside>
-      )}
-      <div className="dq-workspace-results">
-        {run === null
-          ? <div className="dq-workspace-empty">
-            {t('Pick fields on the left, then run the query. '
-              + 'Results show here.', {ns: 'dataquery'})}
-          </div>
-          : <ViewData
-            t={props.t}
-            compact
-            fields={run.fields}
-            filters={run.filters}
-            fulldictionary={props.fulldictionary}
-            onRun={props.onRun}
-          />}
-      </div>
-    </div>
-    <Modal
-      show={filtersOpen}
-      onClose={() => setFiltersOpen(false)}
-      title={t('Filters', {ns: 'dataquery'})}
-      width="90vw"
-    >
-      {filtersOpen && props.renderFilters()}
-    </Modal>
+    {run === null
+      ? <ResultsTable
+        idle
+        actions={actions}
+        visitOrganization="inline"
+        headers={[]}
+        rows={[]}
+        fields={props.fields}
+        fulldictionary={props.fulldictionary}
+        emptyVisits={false}
+        enumDisplay={EnumDisplayTypes.EnumLabel}
+        emptyMessage={props.fields.length === 0
+          ? t('Open Fields to choose what to see.', {ns: 'dataquery'})
+          : t('Run the query to see the results.', {ns: 'dataquery'})}
+      />
+      : <ViewData
+        t={props.t}
+        compact
+        actions={actions}
+        fields={shownFields}
+        queryFields={run.fields}
+        filters={run.filters}
+        fulldictionary={props.fulldictionary}
+        onRun={props.onRun}
+      />}
   </div>;
 }
 

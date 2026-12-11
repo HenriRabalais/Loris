@@ -1,0 +1,197 @@
+/* The field browser in the results table's side panel */
+.dq-fb {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-height: 100%;
+}
+
+.dq-fb-tabs {
+    display: flex;
+    gap: var(--space-lg);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.dq-fb-tabs button {
+    padding: var(--space-sm) 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.dq-fb-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--primary);
+    color: var(--text);
+}
+
+.dq-fb-count {
+    margin-left: var(--space-xs);
+    padding: 0 var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+}
+
+.dq-fb-body {
+    flex: 1 1 auto;
+}
+
+.dq-fb-add,
+.dq-fb-selected {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.dq-fb-find {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+}
+
+.dq-fb-visits {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.dq-fb-visits-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.dq-fb-visits-choice > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dq-fb-note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.dq-fb-list-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+.dq-fb-list-head > span {
+    margin-right: auto;
+}
+
+.dq-fb-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.dq-fb-list > li {
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.dq-fb-field {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    width: 100%;
+    padding: var(--space-sm) var(--space-xs);
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dq-fb-field:hover {
+    background: var(--state-hover);
+}
+
+.dq-fb-field.on {
+    background: var(--state-selected);
+}
+
+.dq-fb-mark {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+}
+
+.dq-fb-field.on .dq-fb-mark {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--surface);
+}
+
+.dq-fb-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dq-fb-name {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.dq-fb-desc {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.dq-fb-where {
+    color: var(--text-faint);
+    font-size: var(--font-size-xs);
+}
+
+.dq-fb-chosen {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-xs);
+    background: var(--surface);
+    cursor: grab;
+}
+
+.dq-fb-chosen.dragging {
+    opacity: 0.5;
+}
+
+/* The visits take the row's width, so their list opens inside the panel */
+.dq-fb-chosen-visits {
+    grid-column: 1;
+    cursor: auto;
+}
+
+.dq-fb-footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-sm);
+    padding: var(--space-md) 0;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--surface);
+}

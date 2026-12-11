@@ -1,10 +1,13 @@
 import {createRoot} from 'react-dom/client';
 
-import {useState} from 'react';
+import {ReactNode, useEffect, useState} from 'react';
 
 import Welcome from './welcome';
 import DefineFilters from './definefilters';
 import DefineFields from './definefields';
+import FieldBrowser from './fieldbrowser';
+import QueryPanel from './querypanel';
+import QueriesPanel from './queriespanel';
 import ViewData from './viewdata';
 import QueryWorkspace from './workspace';
 
@@ -81,7 +84,7 @@ function DataQueryApp(props: {
     t: any,
     queryAdmin: boolean,
 }) {
-  const [activeTab, setActiveTab] = useState('Info');
+  const [activeTab, setActiveTab] = useState('Query');
   useBreadcrumbs(activeTab, setActiveTab);
 
   const [queries, reloadQueries, queryActions]
@@ -107,6 +110,16 @@ function DataQueryApp(props: {
   ] = useQuery();
 
   useLoadQueryFromURL(loadQuery);
+
+  // Every module's fields load in the background once the page opens, so
+  // the field browser can search all of them
+  useEffect(() => {
+    if (categories) {
+      Object.keys(categories.modules).forEach((module) => {
+        fetchModuleDictionary(module).catch(() => undefined);
+      });
+    }
+  }, [categories]);
 
   const {t} = props;
   if (!categories) {
@@ -186,6 +199,41 @@ function DataQueryApp(props: {
   />;
 
   /**
+   * The field browser for the results table's side panel
+   *
+   * @param {ReactNode} footer - shown below the lists
+   * @returns {React.ReactElement} - the browser
+   */
+  const fieldBrowser = (footer: ReactNode) => <FieldBrowser
+    categories={categories}
+    fulldictionary={fulldictionary}
+    selected={selectedFields}
+    setSelected={fieldActions.setFields}
+    allVisits={visits.all}
+    defaultVisits={visits.default_}
+    onChangeDefaultVisits={(chosen) => visits.modifyDefault(
+      chosen.map((visit) => ({value: visit, label: visit}))
+    )}
+    footer={footer}
+  />;
+
+  /**
+   * The query's conditions for the results table's side panel
+   *
+   * @param {ReactNode} footer - shown below the conditions
+   * @returns {React.ReactElement} - the panel
+   */
+  const queryPanel = (footer: ReactNode) => <QueryPanel
+    query={query}
+    setQuery={criteriaActions.setCriteria}
+    fields={selectedFields}
+    categories={categories}
+    fulldictionary={fulldictionary}
+    allVisits={visits.all}
+    footer={footer}
+  />;
+
+  /**
    * The filter editor
    *
    * @returns {React.ReactElement} - the editor
@@ -254,10 +302,18 @@ function DataQueryApp(props: {
       filters={query}
       fulldictionary={fulldictionary}
       onRun={reloadQueries}
-      renderFields={() => defineFields('panel')}
-      renderFilters={defineFilters}
-      onSavedQueries={() => setActiveTab('Info')}
-      onRevert={(fields, filters) => {
+      renderFields={fieldBrowser}
+      renderQuery={queryPanel}
+      renderQueries={(onLoad) => <QueriesPanel
+        queries={queries}
+        actions={queryActions}
+        reload={reloadQueries}
+        queryAdmin={props.queryAdmin}
+        fields={selectedFields}
+        filters={query}
+        onLoad={onLoad}
+      />}
+      onSetQuery={(fields, filters) => {
         fieldActions.setFields(fields);
         criteriaActions.setCriteria(filters);
       }}

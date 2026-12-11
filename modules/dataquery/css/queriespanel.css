@@ -1,0 +1,54 @@
+/* The saved queries in the results table's side panel */
+.dq-qs-save {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-sm);
+}
+
+.dq-qs-save > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dq-qs-query {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+}
+
+.dq-qs-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.dq-qs-tools {
+    display: flex;
+    padding-top: var(--space-xs);
+}
+
+/* A star, share or pin that is on */
+.dq-qs-on {
+    color: var(--primary);
+    fill: currentColor;
+}
+
+.dq-qs-inline {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-sm);
+    padding: 0 var(--space-xs) var(--space-sm);
+}
+
+.dq-qs-inline > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dq-qs-inline.pin {
+    flex-wrap: wrap;
+}
+
+.dq-qs-inline.pin > :first-child {
+    flex-basis: 100%;
+}

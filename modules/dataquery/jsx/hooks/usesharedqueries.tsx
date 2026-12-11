@@ -87,6 +87,7 @@ type SharedQueriesType = [
         recent: FlattenedQuery[],
         shared: FlattenedQuery[],
         top: FlattenedQuery[],
+        all: FlattenedQuery[],
   },
   () => void,
   {
@@ -105,6 +106,7 @@ function useSharedQueries(): SharedQueriesType {
   const [recentQueries, setRecentQueries] = useState<FlattenedQuery[]>([]);
   const [sharedQueries, setSharedQueries] = useState<FlattenedQuery[]>([]);
   const [topQueries, setTopQueries] = useState<FlattenedQuery[]>([]);
+  const [allQueries, setAllQueries] = useState<FlattenedQuery[]>([]);
 
 
   const [loadQueriesForce, setLoadQueriesForce] = useState<number>(0);
@@ -146,6 +148,7 @@ function useSharedQueries(): SharedQueriesType {
         }
         setSharedQueries(convertedshared);
         setTopQueries(convertedtop);
+        setAllQueries(Object.values(allQueries));
         return allQueries;
       }).then((allQueries) => {
         fetch('/dataquery/queries/runs', {credentials: 'same-origin'})
@@ -183,6 +186,7 @@ function useSharedQueries(): SharedQueriesType {
       recent: recentQueries,
       shared: sharedQueries,
       top: topQueries,
+      all: allQueries,
     },
     reloadQueries,
     {
