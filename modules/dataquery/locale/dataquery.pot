@@ -865,3 +865,12 @@ msgstr ""
 
 msgid "Unstar, and take its tab away"
 msgstr ""
+
+msgid "Table settings"
+msgstr ""
+
+msgid "Save as a tab"
+msgstr ""
+
+msgid "Saves the fields and conditions, and shows the query as a tab."
+msgstr ""

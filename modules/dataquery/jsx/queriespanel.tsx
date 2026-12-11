@@ -38,6 +38,32 @@ function queryParts(q: FlattenedQuery): [APIQueryField[], QueryGroup] {
 }
 
 /**
+ * Saves a query on the server under a name
+ *
+ * @param {APIQueryField[]} fields - its fields
+ * @param {QueryGroup} filters - its conditions
+ * @param {string} name - its name
+ * @returns {Promise<number | null>} - its ID, or null if it wasn't saved
+ */
+async function saveQuery(
+  fields: APIQueryField[],
+  filters: QueryGroup,
+  name: string,
+): Promise<number | null> {
+  const resp = await fetch('/dataquery/queries', {
+    method: 'POST',
+    credentials: 'same-origin',
+    body: JSON.stringify(calcPayload(fields, filters)),
+  });
+  if (!resp.ok) {
+    return null;
+  }
+  const {QueryID} = await resp.json();
+  return await patchQuery(QueryID, 'name=' + encodeURIComponent(name))
+    ? QueryID : null;
+}
+
+/**
  * Changes a saved query on the server
  *
  * @param {number} id - the query's ID
@@ -129,16 +155,7 @@ function QueriesPanel(props: {
    * @returns {Promise<void>}
    */
   const saveCurrent = async () => {
-    const resp = await fetch('/dataquery/queries', {
-      method: 'POST',
-      credentials: 'same-origin',
-      body: JSON.stringify(calcPayload(props.fields, props.filters)),
-    });
-    if (!resp.ok) {
-      return;
-    }
-    const {QueryID} = await resp.json();
-    if (await patchQuery(QueryID, 'name=' + encodeURIComponent(name))) {
+    if (await saveQuery(props.fields, props.filters, name) !== null) {
       setSaved(name);
       setName('');
       setList('saved');
@@ -209,7 +226,7 @@ function QueriesPanel(props: {
       <Button display="secondary"
         disabled={name.trim() === '' || props.fields.length === 0}
         onClick={saveCurrent}>
-        <Icon name="save" />
+        <Icon name="bookmark" />
         {t('Save', {ns: 'loris'})}
       </Button>
     </div>
@@ -352,5 +369,5 @@ function QueriesPanel(props: {
   </div>;
 }
 
-export {queryParts};
+export {queryParts, saveQuery};
 export default QueriesPanel;

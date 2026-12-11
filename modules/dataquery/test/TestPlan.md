@@ -43,10 +43,10 @@
 ## Results
 
 1. Run a query with `PSCID` and a session field. Assert that: a progress bar is shown until the rows are loaded.
-2. Change `One row per candidate` to `One row per visit`, then to `Visits as columns`. Assert that: the table changes at once and keeps its sort.
+2. In `Table settings`, change `One row per candidate` to `One row per visit`, then to `Visits as columns`. Assert that: the table changes at once and keeps its sort.
 3. Hover over a column header. Assert that: the description of the field is shown. Open a row and assert that the labels in the record panel show the same descriptions.
 4. In `One row per visit`, open `Filters` and set `At least` and `At most` on a numeric field. Assert that: only rows in that range remain.
-5. Assert that: `Candidates with no data`, at the foot of the `One row per candidate` menu, is disabled when only candidate fields such as `PSCID` are selected.
+5. Assert that: `Candidates with no data`, at the foot of the `Table settings` menu, is disabled when only candidate fields such as `PSCID` are selected.
    1. Select `t1_file` (Image Acquisitions), run the query and turn off `Candidates with no data`. Assert that: only candidates with a t1 file remain.
 6. Change a field or a condition after a run.
    1. Assert that: `Update query` and `Revert` appear.
@@ -55,7 +55,7 @@
 7. Assert that: the `Download CSV` button triggers the file download with the rows shown in the table.
 8. Select the `Data availability` fields of `Imaging Browser` and run the query.
    1. Assert that: each visit lists the scan types held, each one once rather than as `name=name`, in every layout.
-9. Select a field with labelled answers, such as `auditc_q1`, and run the query. Turn on `Answers as codes` at the foot of the `One row per candidate` menu.
+9. Select a field with labelled answers, such as `auditc_q1`, and run the query. Turn on `Answers as codes` at the foot of the `Table settings` menu.
    1. Assert that: the cells show the stored codes in place of the labels.
    2. Assert that: the downloaded CSV holds the codes too.
 
@@ -72,6 +72,7 @@
    1. Click a tab. Assert that: its query is loaded and runs, and the tab is underlined.
    2. Change a field or a condition. Assert that: the tab is no longer underlined.
    3. Unstar the query. Assert that: its tab is gone.
+   4. Click `Save as a tab` after the tabs and enter a name. Assert that: the query is saved and starred, and shows as a new tab.
 7. Load a named, shared or pinned query, change its fields and conditions, then run it.
    1. Assert that: the saved query still shows its original fields and conditions.
    2. Assert that: the modified query is a new, unnamed entry in `Recent`.

@@ -4,7 +4,7 @@ import {ReactNode, useEffect} from 'react';
 
 import FieldBrowser from './fieldbrowser';
 import QueryPanel from './querypanel';
-import QueriesPanel from './queriespanel';
+import QueriesPanel, {saveQuery} from './queriespanel';
 import QueryWorkspace from './workspace';
 
 
@@ -117,6 +117,12 @@ function DataQueryApp(props: {
   return <QueryWorkspace
     t={props.t}
     tabs={tabQueries}
+    onSaveTab={async (name) => {
+      const id = await saveQuery(selectedFields, query, name);
+      if (id !== null) {
+        queryActions.star(id);
+      }
+    }}
     categories={categories}
     fields={selectedFields}
     filters={query}

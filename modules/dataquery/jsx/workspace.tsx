@@ -1,6 +1,10 @@
-import {useMemo, useState, ReactNode} from 'react';
+import {useMemo, useState, useRef, useCallback, useEffect, ReactNode}
+  from 'react';
 import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
+import Textbox from 'jsx/Textbox';
+import Icon from 'jsx/Icon';
+import {useDismiss} from 'jsx/table/useDismiss';
 import {TableAction} from 'jsx/table/RecordTable';
 import ViewData, {ResultsTable, EnumDisplayTypes} from './viewdata';
 import {APIQueryField, FlattenedQuery, FullDictionary} from './types';
@@ -57,6 +61,8 @@ function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
  * @param {function} props.onSetQuery - sets the fields and filters, as when
  *                                      reverting to the last run
  * @param {FlattenedQuery[]} props.tabs - the saved queries shown as tabs
+ * @param {function} props.onSaveTab - saves the query on the page under a
+ *                                     name, as a tab
  * @returns {React.ReactElement} - the page
  */
 function QueryWorkspace(props: {
@@ -73,6 +79,7 @@ function QueryWorkspace(props: {
   ) => ReactNode,
   onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
   tabs: FlattenedQuery[],
+  onSaveTab: (name: string) => void,
 }) {
   const {t} = useTranslation('dataquery');
   const [run, setRun] = useState<QueryRun | null>(null);
@@ -125,22 +132,92 @@ function QueryWorkspace(props: {
   const runButton = canRun &&
     <Button display="primary" onClick={runQuery}>{runLabel}</Button>;
 
-  const tabs = props.tabs.length > 0 && <div className="rt-tabs"
-    role="tablist" aria-label={t('Saved queries', {ns: 'dataquery'})}>
-    {props.tabs.map((q) => {
-      const [fields, filters] = queryParts(q);
-      const on = queryKey(fields, filters) === current;
-      return <button key={q.QueryID} type="button" role="tab"
-        aria-selected={on}
-        className={'rt-tab' + (on ? ' rt-tab-on' : '')}
+  const [naming, setNaming] = useState(false);
+  const [tabName, setTabName] = useState('');
+  const saveRef = useRef<HTMLDivElement>(null);
+  const closeNaming = useCallback(() => setNaming(false), []);
+  useDismiss(saveRef, naming, closeNaming);
+  useEffect(() => {
+    if (naming) {
+      saveRef.current?.querySelector<HTMLInputElement>('form input')?.focus();
+    }
+  }, [naming]);
+
+  /**
+   * Saves the query on the page under the name typed, as a tab, and runs it,
+   * since the server lists only the queries that were run
+   *
+   * @param {React.FormEvent} e - the form's submission
+   * @returns {void}
+   */
+  const saveTab = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = tabName.trim();
+    if (name !== '') {
+      props.onSaveTab(name);
+      runQuery();
+      closeNaming();
+    }
+  };
+
+  const tabQueries = props.tabs.map((q) => {
+    const [fields, filters] = queryParts(q);
+    return {q, fields, filters, on: queryKey(fields, filters) === current};
+  });
+  // The server keeps each query once, so saving a query that is already a
+  // tab would only rename it
+  const canSaveTab = props.fields.length > 0 && queryComplete(props.filters)
+    && !tabQueries.some((tab) => tab.on);
+
+  const tabs = <>
+    {tabQueries.length > 0 && <div className="rt-tabs"
+      role="tablist" aria-label={t('Saved queries', {ns: 'dataquery'})}>
+      {tabQueries.map(({q, fields, filters, on}) => {
+        return <button key={q.QueryID} type="button" role="tab"
+          aria-selected={on}
+          className={'rt-tab' + (on ? ' rt-tab-on' : '')}
+          onClick={() => {
+            props.onSetQuery(fields, filters);
+            runOf(fields, filters);
+          }}>
+          {q.Name || q.AdminName}
+        </button>;
+      })}
+    </div>}
+    {canSaveTab && <div className="rt-menu-anchor rt-view-save"
+      ref={saveRef}>
+      <Button display="quiet"
+        title={t('Save as a tab', {ns: 'dataquery'})}
+        aria-label={t('Save as a tab', {ns: 'dataquery'})}
+        aria-haspopup="dialog"
+        aria-expanded={naming}
         onClick={() => {
-          props.onSetQuery(fields, filters);
-          runOf(fields, filters);
+          setTabName('');
+          setNaming(!naming);
         }}>
-        {q.Name || q.AdminName}
-      </button>;
-    })}
-  </div>;
+        <Icon name="add" />
+      </Button>
+      {naming && <form className="rt-menu rt-menu-start" onSubmit={saveTab}>
+        <Textbox
+          label={t('Query name', {ns: 'dataquery'})}
+          value={tabName}
+          onChange={setTabName}
+        />
+        <p className="rt-hint">
+          {t('Saves the fields and conditions, and shows the query as a tab.',
+            {ns: 'dataquery'})}
+        </p>
+        <div className="rt-menu-foot">
+          <Button display="quiet" onClick={closeNaming}>
+            {t('Cancel', {ns: 'loris'})}
+          </Button>
+          <Button type="submit" disabled={tabName.trim() === ''}>
+            {t('Save', {ns: 'loris'})}
+          </Button>
+        </div>
+      </form>}
+    </div>}
+  </>;
 
   const actions: TableAction[] = [
     {
@@ -149,7 +226,7 @@ function QueryWorkspace(props: {
         {ns: 'dataquery', count: props.fields.length}),
       title: t('Fields', {ns: 'dataquery'}),
       icon: 'columns',
-      quiet: true,
+      place: 'title',
       /**
        * Opens the field browser in the side panel
        */
@@ -162,7 +239,7 @@ function QueryWorkspace(props: {
         : t('Conditions', {ns: 'dataquery'}),
       title: t('Conditions', {ns: 'dataquery'}),
       icon: 'people',
-      quiet: true,
+      place: 'title',
       /**
        * Opens the query's conditions in the side panel
        */
@@ -172,9 +249,9 @@ function QueryWorkspace(props: {
       name: 'saved',
       label: t('Saved queries', {ns: 'dataquery'}),
       title: t('Saved queries', {ns: 'dataquery'}),
-      icon: 'save',
+      icon: 'bookmark',
       quiet: true,
-      start: true,
+      place: 'start',
       /**
        * Opens the saved queries; loading one puts it on the page and runs it
        *
@@ -190,6 +267,7 @@ function QueryWorkspace(props: {
       name: 'revert',
       label: t('Revert', {ns: 'dataquery'}),
       show: changed,
+      place: 'title',
       /**
        * Puts back the fields and filters of the last run
        */
@@ -202,6 +280,7 @@ function QueryWorkspace(props: {
       name: 'run',
       label: runLabel,
       primary: true,
+      place: 'title',
       show: canRun,
       onClick: runQuery,
     },

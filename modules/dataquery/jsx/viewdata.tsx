@@ -427,7 +427,9 @@ function ViewData(props: {
       <Select
         appearance="button"
         multiple={false}
-        icon={<Icon name="calendar" />}
+        icon={<Icon name="settings" />}
+        iconOnly
+        label={t('Table settings', {ns: 'dataquery'})}
         options={layouts}
         value={[visitOrganization]}
         onChange={(chosen) => {
