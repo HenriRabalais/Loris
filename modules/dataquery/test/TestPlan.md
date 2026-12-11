@@ -23,9 +23,9 @@
    1. Assert that: after a run, the columns follow the new order.
    2. Assert that: a visit change shows in the table without running the query again.
 
-## Query
+## Conditions
 
-1. Click `Query` with no conditions. Assert that: the count shows how many candidates the query includes.
+1. Click `Conditions` with no conditions. Assert that: the count shows how many candidates the query includes.
 2. Click `Condition` and add `Sex` `is` `Female`.
    1. Assert that: the count updates after a moment.
    2. Close and reopen the panel. Assert that: the same count is shown at once.
@@ -46,7 +46,7 @@
 2. Change `One row per candidate` to `One row per visit`, then to `Visits as columns`. Assert that: the table changes at once and keeps its sort.
 3. Hover over a column header. Assert that: the description of the field is shown. Open a row and assert that the labels in the record panel show the same descriptions.
 4. In `One row per visit`, open `Filters` and set `At least` and `At most` on a numeric field. Assert that: only rows in that range remain.
-5. Assert that: `Candidates with no data` is disabled when only candidate fields such as `PSCID` are selected.
+5. Assert that: `Candidates with no data`, at the foot of the `One row per candidate` menu, is disabled when only candidate fields such as `PSCID` are selected.
    1. Select `t1_file` (Image Acquisitions), run the query and turn off `Candidates with no data`. Assert that: only candidates with a t1 file remain.
 6. Change a field or a condition after a run.
    1. Assert that: `Update query` and `Revert` appear.
@@ -55,25 +55,32 @@
 7. Assert that: the `Download CSV` button triggers the file download with the rows shown in the table.
 8. Select the `Data availability` fields of `Imaging Browser` and run the query.
    1. Assert that: each visit lists the scan types held, each one once rather than as `name=name`, in every layout.
+9. Select a field with labelled answers, such as `auditc_q1`, and run the query. Turn on `Answers as codes` at the foot of the `One row per candidate` menu.
+   1. Assert that: the cells show the stored codes in place of the labels.
+   2. Assert that: the downloaded CSV holds the codes too.
 
-## Queries
+## Saved queries
 
-1. Click `Queries`. Assert that: `Recent` lists each query that was run once, with its fields and conditions.
+1. Click `Saved queries`. Assert that: `Recent` lists each query that was run once, with its fields and conditions.
 2. Enter text in the search bar. Assert that: the list is filtered immediately, by name, field or person.
 3. Enter a name in `Name the query on the page` and click `Save`. Assert that: the query is listed on `Saved`.
 4. Star a query, share another and rename a third.
    1. Assert that: the starred and shared queries are listed on `Starred` and `Shared`, and their buttons show their state.
    2. Assert that: the renamed query shows its new name.
 5. Click a query. Assert that: its fields and conditions are loaded and the query runs.
-6. Load a named, shared or pinned query, change its fields and conditions, then run it.
+6. Assert that: the starred queries, and the queries listed on `Study`, show as tabs before `Saved queries`.
+   1. Click a tab. Assert that: its query is loaded and runs, and the tab is underlined.
+   2. Change a field or a condition. Assert that: the tab is no longer underlined.
+   3. Unstar the query. Assert that: its tab is gone.
+7. Load a named, shared or pinned query, change its fields and conditions, then run it.
    1. Assert that: the saved query still shows its original fields and conditions.
    2. Assert that: the modified query is a new, unnamed entry in `Recent`.
-7. Ensure the pinning icon only appears for users that have the `dataquery_admin` (Data Query Tool: Admin dataquery queries) permission. Users without it should not be able to pin queries.
-8. Click the pinning icon on a query.
+8. Ensure the pinning icon only appears for users that have the `dataquery_admin` (Data Query Tool: Admin dataquery queries) permission. Users without it should not be able to pin queries.
+9. Click the pinning icon on a query.
    1. Assert that: `Pin` stays disabled until the pin has a name and at least one of `Study queries`, `Dashboard` and `Login page` is turned on.
    2. Pin the query with only `Study queries` turned on. Assert that: the query is listed on `Study`, and is **NOT** displayed in the `Study Queries` panel of the LORIS main page.
    3. Pin another query with only `Dashboard` turned on. Assert that: the query is **NOT** listed on `Study`, and is displayed in the `Study Queries` panel of the LORIS main page.
    4. Click the pinned query on the LORIS main page. Assert that: the confirmation message `Loaded query` is displayed and the query is loaded in the data query.
    5. For testing the `Login page` option, check the Login module test plan: `modules/login/test/Login_Statistics_Test_Plan.md`.
-9. Assert that: starred queries are listed in the `Starred Queries` panel of the LORIS main page, and clicking one loads it in the data query.
-10. Unpin a query on the `Study` tab. Assert that: it is no longer listed on `Study` or on the LORIS main page.
+10. Assert that: starred queries are listed in the `Starred Queries` panel of the LORIS main page, and clicking one loads it in the data query.
+11. Unpin a query on the `Study` tab. Assert that: it is no longer listed on `Study` or on the LORIS main page.

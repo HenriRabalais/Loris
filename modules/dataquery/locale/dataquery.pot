@@ -560,10 +560,10 @@ msgstr ""
 msgid "Fields"
 msgstr ""
 
-msgid "Query ({{count}})"
+msgid "Conditions ({{count}})"
 msgstr ""
 
-msgid "Query"
+msgid "Conditions"
 msgstr ""
 
 msgid "Queries"

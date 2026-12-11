@@ -158,9 +158,9 @@ function QueryWorkspace(props: {
     {
       name: 'query',
       label: conditions > 0
-        ? t('Query ({{count}})', {ns: 'dataquery', count: conditions})
-        : t('Query', {ns: 'dataquery'}),
-      title: t('Query', {ns: 'dataquery'}),
+        ? t('Conditions ({{count}})', {ns: 'dataquery', count: conditions})
+        : t('Conditions', {ns: 'dataquery'}),
+      title: t('Conditions', {ns: 'dataquery'}),
       icon: 'people',
       quiet: true,
       /**
