@@ -2,11 +2,11 @@ import React from 'react';
 import {
   ArrowUp, ArrowUpRight, Brain, CalendarDays, ChartColumnStacked, Check,
   ChevronDown, ChevronLeft,
-  ChevronRight,
+  Bookmark, ChevronRight,
   ChevronUp, ChevronsRight, CircleHelp, Columns3, Download,
   EllipsisVertical, FlaskConical,
   Funnel, IdCard, Layers, LoaderCircle, MapPin, Pencil, Pin, Plus, RotateCcw,
-  Save, Search, Share2, Star,
+  Search, Share2, SlidersHorizontal, Star,
   User, UserPlus, Users, X,
 } from 'lucide-react';
 import './Icon.css';
@@ -14,6 +14,7 @@ import './Icon.css';
 const glyphs = {
   add: Plus,
   addPerson: UserPlus,
+  bookmark: Bookmark,
   calendar: CalendarDays,
   chart: ChartColumnStacked,
   check: Check,
@@ -40,10 +41,10 @@ const glyphs = {
   place: MapPin,
   rename: Pencil,
   reset: RotateCcw,
+  settings: SlidersHorizontal,
   share: Share2,
   star: Star,
   actions: EllipsisVertical,
-  save: Save,
   search: Search,
   sort: ArrowUp,
 };

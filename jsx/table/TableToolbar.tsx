@@ -195,8 +195,9 @@ function TableToolbar<R>(props: {
       </span>
     );
   };
-  const startActions = props.actions.filter((action) => action.start);
-  const endActions = props.actions.filter((action) => !action.start);
+  const titleActions = props.actions.filter((a) => a.place === 'title');
+  const startActions = props.actions.filter((a) => a.place === 'start');
+  const endActions = props.actions.filter((a) => a.place === undefined);
   const actionButtons = endActions.length > 0 && (
     <div className="rt-actions">
       {endActions.map(actionButton)}
@@ -230,6 +231,11 @@ function TableToolbar<R>(props: {
           </div>
         ) : (
           <h2 className="rt-title">{title}</h2>
+        )}
+        {titleActions.length > 0 && (
+          <div className="rt-title-actions">
+            {titleActions.map(actionButton)}
+          </div>
         )}
       </div>
       <div className="rt-toolbar">

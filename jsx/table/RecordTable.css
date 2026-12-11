@@ -1463,6 +1463,14 @@ body:has(.rt-fill) .navbar {
     flex-shrink: 1;
 }
 
+/* The table's own actions on the title's line */
+.rt-title-actions {
+    display: flex;
+    align-self: center;
+    gap: var(--space-sm);
+    margin-left: auto;
+}
+
 /* Buttons at the toolbar's start keep their width, and the tabs before
    them scroll */
 .rt-start-actions {

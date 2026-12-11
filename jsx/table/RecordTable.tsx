@@ -85,8 +85,9 @@ export type TableAction = {
   // Whether the button is plain, like Search and Filters, showing only its
   // icon when the toolbar is narrow
   quiet?: boolean,
-  // Whether the button goes at the toolbar's start, where the view tabs are
-  start?: boolean,
+  // Where the button goes: on the title's line, or at the toolbar's start
+  // beside the view tabs. It goes at the toolbar's end by default.
+  place?: 'title' | 'start',
   // Shown before the label
   icon?: IconName,
 };
