@@ -1480,6 +1480,20 @@ body:has(.rt-fill) .navbar {
     gap: var(--space-xs);
 }
 
+/* A strip of tabs too long for its room fades at the edges it is cut at */
+.rt-toolbar .rt-tabs[data-fade="end"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+
+.rt-toolbar .rt-tabs[data-fade="start"] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+}
+
+.rt-toolbar .rt-tabs[data-fade="both"] {
+    mask-image: linear-gradient(to right, transparent, #000 32px,
+        #000 calc(100% - 32px), transparent);
+}
+
 .rt-toolbar .rt-tabs {
     flex-wrap: nowrap;
     align-self: stretch;

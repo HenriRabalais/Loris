@@ -5,6 +5,7 @@ import Select from 'jsx/Select';
 import Textbox from 'jsx/Textbox';
 import {Icon} from './icons';
 import ViewTabs from './ViewTabs';
+import {useTabsFade} from './useTabsFade';
 import type {Column, TableAction} from './RecordTable';
 import type {TableState} from './useTableState';
 
@@ -111,6 +112,8 @@ function TableToolbar<R>(props: {
     }
   };
   const searchRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  useTabsFade(headingRef);
 
   useEffect(() => {
     if (searchOpen) {
@@ -239,7 +242,7 @@ function TableToolbar<R>(props: {
         )}
       </div>
       <div className="rt-toolbar">
-        <div className="rt-heading">
+        <div className="rt-heading" ref={headingRef}>
           {props.viewTabs !== false && <ViewTabs state={state} />}
           {props.tabs}
         </div>
