@@ -14,7 +14,8 @@ import {APIQueryField, APIQueryObject} from './types';
 import {QueryGroup} from './querydef';
 import {FullDictionary, FieldDictionary} from './types';
 import {calcPayload} from './calcpayload';
-import getDictionaryDescription, {stripHTML}
+import {CategoriesAPIReturn} from './hooks/usedatadictionary';
+import getDictionaryDescription, {stripHTML, shortName}
   from './getdictionarydescription';
 
 type TableRow = (string|null)[];
@@ -258,6 +259,7 @@ function useDataOrganization(
  * @param {APIQueryField[]} props.fields - The selected fields
  * @param {QueryGroup} props.filters - The selected filters
  * @param {object} props.fulldictionary - the data dictionary
+ * @param {CategoriesAPIReturn} props.categories - every module and category
  * @param {function} props.onRun - Callback for when the query is run
  * @param {APIQueryField[]} props.queryFields - The fields the query runs on,
  *                                    when the visits shown can differ
@@ -270,6 +272,7 @@ function ViewData(props: {
     filters: QueryGroup,
     onRun: () => void
     fulldictionary: FullDictionary,
+    categories: CategoriesAPIReturn,
     queryFields?: APIQueryField[],
     actions?: TableAction[],
 }) {
@@ -408,6 +411,7 @@ function ViewData(props: {
     headers={done ? organizedData.headers : []}
     rows={rows}
     fields={props.fields}
+    categories={props.categories}
     fulldictionary={props.fulldictionary}
     emptyVisits={false}
     enumDisplay={enumDisplay}
@@ -714,6 +718,7 @@ type ResultColumn = {
   visit?: boolean,
   // A session field in the inline layout, one value per visit
   inline?: boolean,
+  field?: APIQueryField,
 };
 
 /**
@@ -725,6 +730,7 @@ type ResultColumn = {
 function fieldId(field: APIQueryField): string {
   return field.module + '.' + field.category + '.' + field.field;
 }
+
 
 /**
  * The value of an option as the user chose to see it, its label or its value
@@ -844,6 +850,7 @@ function layResults(
           id: fieldId(field),
           label: headers[i + 1],
           dict: getDictionary(field, fulldict),
+          field,
         })),
       ],
       // A session field shows only the visits chosen for it
@@ -872,7 +879,7 @@ function layResults(
         continue;
       }
       if (dict.scope === 'candidate') {
-        columns.push({id: fieldId(field), label: headers[h++], dict});
+        columns.push({id: fieldId(field), label: headers[h++], dict, field});
         continue;
       }
       for (const visit of field.visits || []) {
@@ -882,6 +889,7 @@ function layResults(
           label: visit,
           group: header.slice(0, header.length - visit.length - 2),
           dict,
+          field,
         });
       }
     }
@@ -907,6 +915,7 @@ function layResults(
       label: headers[i],
       dict,
       inline: dict !== null && dict.scope === 'session',
+      field,
     };
   });
   const records = rows.map((row, key) => ({
@@ -986,6 +995,7 @@ function keyByCandidate(
  * @param {string[]} props.headers - the headers organizeHeaders made
  * @param {TableRow[]} props.rows - the rows to show
  * @param {APIQueryField[]} props.fields - the selected fields
+ * @param {CategoriesAPIReturn} props.categories - every module and category
  * @param {FullDictionary} props.fulldictionary - the data dictionary
  * @param {boolean} props.emptyVisits - whether visits with no data are listed
  * @param {EnumDisplayTypes} props.enumDisplay - whether options show as labels
@@ -1003,6 +1013,7 @@ function ResultsTable(props: {
   headers: string[],
   rows: TableRow[],
   fields: APIQueryField[],
+  categories: CategoriesAPIReturn,
   fulldictionary: FullDictionary,
   emptyVisits: boolean,
   enumDisplay: EnumDisplayTypes,
@@ -1041,6 +1052,7 @@ function ResultsTable(props: {
       id: fieldId(field),
       label: field.field,
       dict: getDictionary(field, props.fulldictionary),
+      field,
     }))
     : laid.columns;
   const records = waiting ? [] : keyByCandidate(laid.records, columns);
@@ -1062,11 +1074,22 @@ function ResultsTable(props: {
     const dict = col.dict;
     const isLink = dict !== null && dict.type === 'URI'
       && dict.cardinality !== 'many';
+    // A field shows under a band with its instrument's name, by its short
+    // name, and the CSV keeps its full name
+    let label = col.label;
+    let group = col.group;
+    if (col.field) {
+      const short = shortName(col.field.category, col.field.field);
+      label = col.group ? short + ' · ' + col.label : short;
+      group = props.categories.categories[col.field.module]
+        ?.[col.field.category] || col.field.category;
+    }
     return {
       name: col.id,
-      label: col.label,
+      label,
+      exportLabel: col.group ? col.group + ': ' + col.label : col.label,
       description: col.dict ? stripHTML(col.dict.description) : undefined,
-      group: col.group,
+      group,
       type: kind.type,
       filter: kind.filter,
       sticky: i === 0,
@@ -1084,9 +1107,23 @@ function ResultsTable(props: {
     };
   });
 
+  // The record panel and the filters show each instrument's fields together,
+  // under the candidate's identifier
+  const idColumn = columns.find((col) => col.dict?.cardinality === 'unique');
+  const sections: {label: string, fields: string[]}[] = [];
+  for (const column of tableColumns) {
+    if (column.group && column.name !== idColumn?.id) {
+      const section = sections.find((s) => s.label === column.group);
+      if (section) {
+        section.fields.push(column.name);
+      } else {
+        sections.push({label: column.group, fields: [column.name]});
+      }
+    }
+  }
   return <RecordTable
     name="dataqueryResults"
-    title={t('Results', {ns: 'dataquery'})}
+    title={t('Data Query Tool', {ns: 'dataquery'})}
     records={records}
     columns={tableColumns}
     recordKey={(record) => record.key}
@@ -1096,7 +1133,9 @@ function ResultsTable(props: {
     actions={props.actions}
     emptyMessage={props.emptyMessage}
     viewTabs={false}
+    recordLayout={{title: idColumn?.id, sections}}
     csv={{filename: 'data'}}
+    fill
   />;
 }
 

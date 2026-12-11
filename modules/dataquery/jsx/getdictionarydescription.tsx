@@ -18,6 +18,20 @@ function stripHTML(html: string): string {
 }
 
 /**
+ * A field's name without its instrument's name in front, for where the
+ * instrument shows beside it
+ *
+ * @param {string} category - the field's category, such as its instrument
+ * @param {string} field - the field's name
+ * @returns {string} - the short name
+ */
+function shortName(category: string, field: string): string {
+  const prefix = category + '_';
+  return field.startsWith(prefix) && field.length > prefix.length
+    ? field.slice(prefix.length) : field;
+}
+
+/**
  * Get the dictionary for a given term
  *
  * @param {string} module - the module
@@ -44,5 +58,5 @@ function getDictionaryDescription(
   return stripHTML(desc);
 }
 
-export {stripHTML};
+export {stripHTML, shortName};
 export default getDictionaryDescription;

@@ -6,7 +6,7 @@ import Toggle from 'jsx/Toggle';
 import Button from 'jsx/Button';
 import Icon from 'jsx/Icon';
 import {APIQueryField, FullDictionary, FieldDictionary} from './types';
-import {stripHTML} from './getdictionarydescription';
+import {stripHTML, shortName} from './getdictionarydescription';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import '../css/fieldbrowser.css';
 
@@ -332,7 +332,9 @@ function FieldBrowser(props: {
                 <Icon name={on ? 'check' : 'add'} />
               </span>
               <span className="dq-fb-text">
-                <span className="dq-fb-name">{f.field}</span>
+                <span className="dq-fb-name">
+                  {shortName(f.category, f.field)}
+                </span>
                 <span className="dq-fb-desc">
                   {stripHTML(f.dict.description)}
                 </span>
@@ -384,9 +386,14 @@ function FieldBrowser(props: {
           onDragOver={(e) => e.preventDefault()}
           onDragEnd={() => setDragging(null)}>
           <span className="dq-fb-text">
-            <span className="dq-fb-name">{s.field}</span>
+            <span className="dq-fb-name">
+              {shortName(s.category, s.field)}
+            </span>
             <span className="dq-fb-desc">
               {stripHTML(dict?.description || '')}
+            </span>
+            <span className="dq-fb-where">
+              {categoryOptions[s.module + '/' + s.category]}
             </span>
           </span>
           <Button display="quiet"

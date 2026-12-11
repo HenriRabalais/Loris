@@ -4,9 +4,10 @@ import Button from 'jsx/Button';
 import {TableAction} from 'jsx/table/RecordTable';
 import ViewData, {ResultsTable, EnumDisplayTypes} from './viewdata';
 import {APIQueryField, FullDictionary} from './types';
+import {CategoriesAPIReturn} from './hooks/usedatadictionary';
+import '../css/workspace.css';
 import {QueryGroup} from './querydef';
 import {queryComplete, conditionsIn} from './querypanel';
-import '../css/workspace.css';
 
 type QueryRun = {
   fields: APIQueryField[],
@@ -41,6 +42,7 @@ function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
  *
  * @param {object} props - React props
  * @param {any} props.t - useTranslation
+ * @param {CategoriesAPIReturn} props.categories - every module and category
  * @param {APIQueryField[]} props.fields - the selected fields
  * @param {QueryGroup} props.filters - the filters
  * @param {FullDictionary} props.fulldictionary - the data dictionary
@@ -57,6 +59,7 @@ function queryKey(fields: APIQueryField[], filters: QueryGroup): string {
  */
 function QueryWorkspace(props: {
   t: any,
+  categories: CategoriesAPIReturn,
   fields: APIQueryField[],
   filters: QueryGroup,
   fulldictionary: FullDictionary,
@@ -187,6 +190,7 @@ function QueryWorkspace(props: {
         headers={[]}
         rows={[]}
         fields={props.fields}
+        categories={props.categories}
         fulldictionary={props.fulldictionary}
         emptyVisits={false}
         enumDisplay={EnumDisplayTypes.EnumLabel}
@@ -200,6 +204,7 @@ function QueryWorkspace(props: {
         fields={shownFields}
         queryFields={run.fields}
         filters={run.filters}
+        categories={props.categories}
         fulldictionary={props.fulldictionary}
         onRun={props.onRun}
       />}

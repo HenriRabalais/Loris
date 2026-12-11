@@ -859,3 +859,6 @@ msgstr ""
 
 msgid "Answers as codes"
 msgstr ""
+
+msgid "Data Query Tool"
+msgstr ""

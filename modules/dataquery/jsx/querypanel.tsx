@@ -8,7 +8,7 @@ import Button from 'jsx/Button';
 import Icon from 'jsx/Icon';
 import {QueryGroup, QueryTerm} from './querydef';
 import {APIQueryField, FullDictionary, FieldDictionary} from './types';
-import {stripHTML} from './getdictionarydescription';
+import {stripHTML, shortName} from './getdictionarydescription';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import {calcPayload} from './calcpayload';
 import {useDictionaryFields, DictionaryField} from './fieldbrowser';
@@ -236,6 +236,16 @@ function QueryPanel(props: {
   );
   const complete = queryComplete(props.query);
 
+  /**
+   * The name of a field's category, such as its instrument
+   *
+   * @param {string} module - the field's module
+   * @param {string} category - the field's category
+   * @returns {string} - the category's name
+   */
+  const categoryName = (module: string, category: string): string =>
+    props.categories.categories[module]?.[category] || category;
+
   // The count follows the conditions, once they stop changing
   useEffect(() => {
     setCount(null);
@@ -425,9 +435,14 @@ function QueryPanel(props: {
           <button type="button" className="dq-fb-field"
             onClick={() => addCondition(path, f)}>
             <span className="dq-fb-text">
-              <span className="dq-fb-name">{f.field}</span>
+              <span className="dq-fb-name">
+                {shortName(f.category, f.field)}
+              </span>
               <span className="dq-fb-desc">
                 {stripHTML(f.dict.description)}
+              </span>
+              <span className="dq-fb-where">
+                {categoryName(f.module, f.category)}
               </span>
             </span>
           </button>
@@ -495,8 +510,13 @@ function QueryPanel(props: {
       + (termComplete(term) ? '' : ' incomplete')}>
       <div className="dq-qp-term-head">
         <span className="dq-fb-text">
-          <span className="dq-fb-name">{term.fieldname}</span>
+          <span className="dq-fb-name">
+            {shortName(term.category, term.fieldname)}
+          </span>
           <span className="dq-fb-desc">{stripHTML(dict.description)}</span>
+          <span className="dq-fb-where">
+            {categoryName(term.module, term.category)}
+          </span>
         </span>
         {remove}
       </div>

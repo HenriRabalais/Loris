@@ -109,6 +109,7 @@ function DataQueryApp(props: {
 
   return <QueryWorkspace
     t={props.t}
+    categories={categories}
     fields={selectedFields}
     filters={query}
     fulldictionary={fulldictionary}

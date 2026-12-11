@@ -1,4 +1,4 @@
-/* Field names are long, so their labels take more of the side panel */
-.dq-workspace {
-    --field-list-label-width: fit-content(60%);
+/* Field names are long, so their labels take more of the record panel */
+.dq-workspace .rt-record-fields {
+    --field-list-label-width: min(60%, 16em);
 }
