@@ -75,6 +75,8 @@ export function ColumnsMenu<R>(props: {
  * @param props.actions - the table's own actions
  * @param props.onAction - opens the form of an action that has one
  * @param props.captureFind - whether Ctrl or Cmd and F opens Search
+ * @param props.bare - whether the bar leaves out search and the display
+ *                     controls, for a page with no table yet
  * @param props.filters - the Filters button, first of the display controls
  * @param props.selection - the selection and what can be done to it, shown
  *                          in place of the controls while rows are selected
@@ -92,6 +94,7 @@ function TableToolbar<R>(props: {
   actions: TableAction[],
   onAction: (name: string) => void,
   captureFind?: boolean,
+  bare?: boolean,
   filters?: ReactNode,
   selection?: ReactNode,
   state: TableState<R>,
@@ -262,7 +265,7 @@ function TableToolbar<R>(props: {
           {props.viewTabs !== false && <ViewTabs state={state} />}
           {props.tabs}
         </div>
-        {props.selection || <>
+        {!props.bare && (props.selection || <>
           {searchOpen || keyword ? (
             <div
               className={'rt-search'
@@ -333,7 +336,7 @@ function TableToolbar<R>(props: {
               {actionButtons}
             </div>
           )}
-        </>}
+        </>)}
       </div>
     </>
   );

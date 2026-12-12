@@ -22,6 +22,9 @@ import FitTags from './FitTags';
 import './RecordTable.css';
 
 const CHECK_WIDTH = 40;
+
+// How many blank rows stand in for the records the table waits for
+const BLANK_ROWS = 10;
 // How long scrolling rests before the columns fit the rows in view, in ms
 const SETTLE_PAUSE = 400;
 
@@ -187,6 +190,11 @@ type Props<R> = {
   csv?: {filename: string} | false,
   defaultSort?: SortKey[],
   emptyMessage?: string,
+  // Shown in place of the table and its controls before there is anything to
+  // list. It is given what opens the panel of one of the table's actions.
+  start?: (open: (action: string) => void) => ReactNode,
+  // Shown over blank rows while the table waits for records
+  waiting?: ReactNode,
   // A line at the top of the filters saying what they do
   filtersNote?: string,
   // Whether the saved views show as tabs above the table
@@ -622,7 +630,8 @@ function RecordTable<R>(props: Props<R>) {
       )}
       actions={actions.filter((a) => a.show !== false)}
       onAction={(action) => setForm({action})}
-      captureFind={!!props.fill}
+      captureFind={!!props.fill && !props.start}
+      bare={!!props.start}
       selection={selection}
       state={state}
     />
@@ -875,6 +884,7 @@ function RecordTable<R>(props: Props<R>) {
     );
   };
   const empty = rows.length === 0;
+  const blank = !!props.waiting && records.length === 0 && !props.loading;
   // The last column takes any width the table has to spare.
   const tableWidth = visibleColumns.reduce(
     (sum, column) => sum + (widths[column.name] || 0),
@@ -1171,7 +1181,23 @@ function RecordTable<R>(props: Props<R>) {
               <td colSpan={columnCount}><span /></td>
             </tr>
           ))}
-          {empty && !(props.loading && records.length === 0) && (
+          {blank && Array.from({length: BLANK_ROWS}, (_, i) => (
+            <tr key={'blank' + i} className="rt-blank" aria-hidden="true">
+              {selectable && <td />}
+              {visibleColumns.map((column) => (
+                <td
+                  key={column.name}
+                  className={(column.name === state.lead ? 'rt-sticky' : '')
+                    + (column.type === 'number' ? ' rt-number' : '')
+                    + (blockStarts.has(column.name) ? ' rt-block-start' : '')}
+                >
+                  <span />
+                </td>
+              ))}
+              <td className="rt-edge-cell" />
+            </tr>
+          ))}
+          {empty && !blank && !(props.loading && records.length === 0) && (
             <tr>
               <td colSpan={columnCount} className="rt-empty">
                 <span>{emptyMessage || t('No records match.')}</span>
@@ -1475,7 +1501,14 @@ function RecordTable<R>(props: Props<R>) {
           <div className="rt-main">
             {progressBar}
             <div className="rt-content">
-              {tableLayout}
+              {props.start
+                ? <div className="rt-start">
+                  {props.start((action) => setForm({action}))}
+                </div>
+                : tableLayout}
+              {blank && !props.start && !panel && (
+                <div className="rt-waiting">{props.waiting}</div>
+              )}
               <div
                 className={'rt-more-right'
                 + (moreRight ? ' rt-more-right-on' : '')}
@@ -1493,7 +1526,7 @@ function RecordTable<R>(props: Props<R>) {
               </div>
               {panel}
             </div>
-            {footer}
+            {!props.start && footer}
           </div>
         </div>
       </section>

@@ -919,6 +919,42 @@
     background: var(--border-subtle);
 }
 
+/* Blank rows under what the table shows while it waits for records */
+.rt-blank td span {
+    display: block;
+    width: 60%;
+    max-width: 120px;
+    height: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--border-subtle);
+}
+
+.rt-blank .rt-number span {
+    margin-left: auto;
+}
+
+.rt-table tbody tr.rt-blank:hover,
+.rt-table tbody tr.rt-blank:hover .rt-sticky {
+    background: var(--surface);
+}
+
+.rt-waiting {
+    position: absolute;
+    top: 140px;
+    left: 50%;
+    z-index: 2;
+    padding: var(--space-xl);
+    border-radius: var(--radius);
+    background: var(--surface);
+    transform: translateX(-50%);
+}
+
+.rt-start {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
 /* Compact: a small table inside a page or a modal. */
 
 .rt-compact {
