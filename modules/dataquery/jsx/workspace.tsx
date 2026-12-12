@@ -76,7 +76,8 @@ function among(field: APIQueryField, fields: APIQueryField[]): boolean {
  *                                         loads one
  * @param {function} props.onSetQuery - sets the fields and filters, as when
  *                                      reverting to the last run
- * @param {FlattenedQuery[]} props.tabs - the saved queries shown as tabs
+ * @param {FlattenedQuery[]|null} props.tabs - the saved queries shown as
+ *                                             tabs, or null until they load
  * @param {function} props.onSaveTab - saves the query on the page under a
  *                                     name, as a tab
  * @returns {React.ReactElement} - the page
@@ -94,7 +95,7 @@ function QueryWorkspace(props: {
     onLoad: (fields: APIQueryField[], filters: QueryGroup) => void,
   ) => ReactNode,
   onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
-  tabs: FlattenedQuery[],
+  tabs: FlattenedQuery[] | null,
   onSaveTab: (name: string) => void,
 }) {
   const {t} = useTranslation('dataquery');
@@ -176,7 +177,7 @@ function QueryWorkspace(props: {
     }
   };
 
-  const tabQueries = props.tabs.map((q) => {
+  const tabQueries = (props.tabs || []).map((q) => {
     const [fields, filters] = queryParts(q);
     return {q, fields, filters, on: queryKey(fields, filters) === current};
   });
@@ -275,6 +276,8 @@ function QueryWorkspace(props: {
       title: t('Saved queries', {ns: 'dataquery'}),
       icon: 'bookmark',
       quiet: true,
+      // Without tabs beside it to show what it opens, it has its label
+      iconOnly: props.tabs?.length !== 0,
       place: 'start',
       /**
        * Opens the saved queries; loading one puts it on the page and runs it

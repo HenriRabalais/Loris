@@ -79,11 +79,12 @@
    1. Assert that: the starred and shared queries are listed on `Starred` and `Shared`, and their buttons show their state.
    2. Assert that: the renamed query shows its new name.
 4. Click a query. Assert that: its fields and conditions are loaded and the query runs.
-5. Assert that: the starred queries, and the queries listed on `Study`, show as tabs before `Saved queries`.
+5. Assert that: the starred queries, and the queries listed on `Study`, show as tabs after the `Saved queries` icon.
    1. Click a tab. Assert that: its query is loaded and runs, and the tab is underlined.
    2. Change a field or a condition. Assert that: the tab is no longer underlined.
-   3. Unstar the query. Assert that: its tab is gone.
-   4. Click `Save as a tab` after the tabs and enter a name. Assert that: the query is saved and starred, and shows as a new tab.
+   3. Narrow the window until the tabs are cut off, then click the tab at the edge. Assert that: it scrolls into full view.
+   4. Unstar the query. Assert that: its tab is gone. With no tabs left, the icon is labelled `Saved queries`.
+   5. Click `Save as a tab` after the tabs and enter a name. Assert that: the query is saved and starred, and shows as a new tab.
 6. Load a named, shared or pinned query, change its fields and conditions, then run it.
    1. Assert that: the saved query still shows its original fields and conditions.
    2. Assert that: the modified query is a new, unnamed entry in `Recent`.
