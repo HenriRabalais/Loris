@@ -238,20 +238,26 @@ function FieldBrowser(props: {
   };
 
   /**
-   * Adds fields that are not selected yet
+   * Adds fields that are not selected yet, each after the chosen fields of
+   * its card
    *
    * @param {DictionaryField[]} fields - the fields
    * @returns {void}
    */
-  const add = (fields: DictionaryField[]) => props.setSelected([
-    ...props.selected,
-    ...fields.filter((f) => !isChosen(f)).map((f) => ({
-      module: f.module,
-      category: f.category,
-      field: f.field,
-      visits: visitsFor(f),
-    })),
-  ]);
+  const add = (fields: DictionaryField[]) => {
+    const next = [...props.selected];
+    fields.filter((f) => !isChosen(f)).forEach((f) => {
+      const last = next.reduce((at, s, i) =>
+        s.module === f.module && s.category === f.category ? i : at, -1);
+      next.splice(last < 0 ? next.length : last + 1, 0, {
+        module: f.module,
+        category: f.category,
+        field: f.field,
+        visits: visitsFor(f),
+      });
+    });
+    props.setSelected(next);
+  };
 
   /**
    * Adds a field, or removes it if it is already selected
