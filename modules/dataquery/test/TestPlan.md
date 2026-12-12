@@ -74,10 +74,7 @@
 9. Select a field with labelled answers, such as `auditc_q1`, and run the query. Turn on `Answers as codes` at the foot of the `Table settings` menu.
    1. Assert that: the cells show the stored codes in place of the labels.
    2. Assert that: the downloaded CSV holds the codes too.
-10. Select `Sex`, a numeric field, a date field and the `Data_entry` field of an instrument, and run the query. Assert that: a small chart shows under each of their names, and the `Data_entry` values are green or amber.
-   1. Hover over a bar. Assert that: the text under the chart gives its value and count.
-   2. Click the bar. Assert that: the table keeps that number of rows, the other charts show in dark the part of each bar that remains, and `Filters` shows the filter. Click it again and assert that every row is back.
-   3. Turn off `Column charts` at the foot of the `Columns` menu and reload the page. Assert that: the charts stay hidden after the next run.
+10. Select the `Data_entry` and `Validity` fields of an instrument and run the query. Assert that: `Complete` and `Valid` are green, `In Progress` and `Questionable` amber, and `Invalid` red.
 
 ## Saved queries
 

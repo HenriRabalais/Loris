@@ -1212,7 +1212,6 @@ function ResultsTable(props: {
       + 'the query again. To choose which candidates the query returns, use '
       + 'Conditions.', {ns: 'dataquery'})}
     viewTabs={false}
-    charts
     recordLayout={{title: idColumn?.id, sections}}
     csv={{filename: 'data'}}
     fill
