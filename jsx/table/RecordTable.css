@@ -1379,7 +1379,8 @@ body:has(.rt-fill) .navbar {
     gap: 0;
 }
 
-.rt-list > .rt-list-item + .rt-list-item::before {
+.rt-list > .rt-list-item + .rt-list-item::before,
+.rt-list > .rt-tag-hidden > .rt-list-item::before {
     content: ', ';
     white-space: pre;
 }

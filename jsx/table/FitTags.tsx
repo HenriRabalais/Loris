@@ -13,6 +13,11 @@ function FitTags(props: {children: ReactElement[], className?: string}) {
   const keys = props.children.map((tag) => tag.key).join('|');
   const ref = useRef<HTMLSpanElement>(null);
   const [fit, setFit] = useState(count);
+  // The tags' widths, measured once for each list: a tag can measure a pixel
+  // apart shown and hidden, and would come and go without end.
+  const sizes = useRef<{keys?: string, widths: number[]}>({widths: []});
+  // The widest the count of the rest has been
+  const moreWidth = useRef(24);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -23,12 +28,16 @@ function FitTags(props: {children: ReactElement[], className?: string}) {
      * Counts the tags that fit beside the count of the rest
      */
     const measure = () => {
-      // A tag's own width, before it shortens to fit
-      const widths = (Array.from(el.children).filter(
-        (c) => !c.classList.contains('rt-tags-more')
-      ) as HTMLElement[]).map(
-        (t) => t.scrollWidth + t.offsetWidth - t.clientWidth
-      );
+      if (sizes.current.keys !== keys) {
+        // A tag's own width, before it shortens to fit
+        const widths = (Array.from(el.children).filter(
+          (c) => !c.classList.contains('rt-tags-more')
+        ) as HTMLElement[]).map(
+          (t) => t.scrollWidth + t.offsetWidth - t.clientWidth
+        );
+        sizes.current = {keys, widths};
+      }
+      const {widths} = sizes.current;
       const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
       const more = el.querySelector<HTMLElement>('.rt-tags-more');
       const total = widths.reduce((sum, w) => sum + w + gap, -gap);
@@ -36,7 +45,8 @@ function FitTags(props: {children: ReactElement[], className?: string}) {
         setFit(count);
         return;
       }
-      const room = el.clientWidth - (more?.offsetWidth ?? 24) - gap;
+      moreWidth.current = Math.max(moreWidth.current, more?.offsetWidth ?? 0);
+      const room = el.clientWidth - moreWidth.current - gap;
       let used = 0;
       let n = 0;
       while (n < widths.length && used + widths[n] <= room) {
