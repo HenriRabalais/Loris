@@ -15,61 +15,60 @@
     font-weight: normal;
 }
 
-/* The query's own group is a card; a group inside it is set off by a rule
-   down its left side. */
-.dq-qp-group {
-    display: flex;
-    flex-direction: column;
-}
-
+/* A group inside the query's own is a box among its rows */
 .dq-qp-group.inner {
-    margin: var(--space-sm) 0;
-    padding-left: var(--space-lg);
-    border-left: 2px solid var(--border);
+    margin: var(--space-xs) var(--space-md);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
 }
 
-.dq-qp-group-head,
-.dq-qp-group-head.rt-record-card-head {
+.dq-qp-group.inner .dq-qp-group.inner {
+    background: var(--surface);
+}
+
+/* The and, or the or, between two conditions */
+.dq-qp-join {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    color: var(--text-muted);
-    font-weight: normal;
+    padding: 0 var(--space-md) 0 var(--space-xs);
 }
 
-.dq-qp-group-head > :is(button, span:has(> button)):first-of-type {
-    margin-left: auto;
-}
-
-.dq-qp-group.rt-panel-card > .dq-qp-item,
-.dq-qp-group.rt-panel-card > .dq-qp-group-actions,
-.dq-qp-group.rt-panel-card > .dq-qp-picker {
-    margin: 0 var(--space-xl);
-}
-
-.dq-qp-item + .dq-qp-item {
+.dq-qp-join::after {
+    content: "";
+    flex: 1 1 auto;
     border-top: 1px solid var(--border-subtle);
 }
 
-.dq-qp-group-actions,
+.dq-qp-actions,
 .dq-qp-more {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-sm);
 }
 
-.dq-qp-group-actions {
-    padding: var(--space-sm) 0;
+.dq-qp-actions {
+    padding: var(--space-xs);
 }
 
-.dq-qp-term {
+.dq-qp-group.inner > .dq-qp-actions {
+    justify-content: space-between;
+}
+
+/* An open condition's operator, value and visits */
+.dq-qp-edit {
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
-    padding: var(--space-lg) 0;
+    padding: var(--space-md);
 }
 
-.dq-qp-term-head,
+/* What a folded condition asks for */
+.dq-qp-group > .dq-rows > .dq-row:not(.selected) .dq-fb-meta {
+    font-size: var(--font-size-sm);
+}
+
 .dq-qp-picker-head,
 .dq-qp-import-head {
     display: flex;
@@ -77,14 +76,13 @@
     gap: var(--space-sm);
 }
 
-.dq-qp-term-head > :first-child,
 .dq-qp-picker-head > :first-child,
 .dq-qp-import-head > :first-child {
     flex: 1 1 auto;
     min-width: 0;
 }
 
-.dq-qp-term-test {
+.dq-qp-test {
     display: grid;
     grid-template-columns: 2fr 3fr;
     gap: var(--space-sm);
@@ -93,6 +91,9 @@
 .dq-qp-needs {
     margin: 0;
     color: var(--warning-strong);
+}
+
+.dq-qp-import .dq-qp-needs {
     font-size: var(--font-size-sm);
 }
 
@@ -104,7 +105,7 @@
 }
 
 .dq-qp-picker {
-    padding: var(--space-md) 0;
+    padding: var(--space-md);
 }
 
 .dq-qp-import {

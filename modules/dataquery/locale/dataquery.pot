@@ -547,10 +547,8 @@ msgstr ""
 msgid "Update query"
 msgstr ""
 
-
 msgid "Fields"
 msgstr ""
-
 
 msgid "Conditions"
 msgstr ""
@@ -639,9 +637,6 @@ msgstr ""
 msgid "Line {{line}} is not a single identifier."
 msgstr ""
 
-msgid "Field to filter on"
-msgstr ""
-
 msgid "Remove this condition"
 msgstr ""
 
@@ -655,19 +650,6 @@ msgid "At any of these visits"
 msgstr ""
 
 msgid "A candidate can have several values here; the condition holds when at least one of them does."
-msgstr ""
-
-
-msgid "Match"
-msgstr ""
-
-msgid "all"
-msgstr ""
-
-msgid "any"
-msgstr ""
-
-msgid "of these conditions"
 msgstr ""
 
 msgid "Remove this group"
@@ -732,8 +714,6 @@ msgstr ""
 
 msgid "Study"
 msgstr ""
-
-
 
 msgid "Search queries"
 msgstr ""
@@ -868,4 +848,37 @@ msgid "{{count}} fields"
 msgstr ""
 
 msgid "Remove all"
+msgstr ""
+
+msgid "and"
+msgstr ""
+
+msgid "is before"
+msgstr ""
+
+msgid "is no later than"
+msgstr ""
+
+msgid "is no earlier than"
+msgstr ""
+
+msgid "is after"
+msgstr ""
+
+msgid "is less than"
+msgstr ""
+
+msgid "is at most"
+msgstr ""
+
+msgid "is at least"
+msgstr ""
+
+msgid "is more than"
+msgstr ""
+
+msgid "Choose a value"
+msgstr ""
+
+msgid "at {{visits}}"
 msgstr ""

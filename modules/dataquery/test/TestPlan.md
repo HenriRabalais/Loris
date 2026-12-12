@@ -31,13 +31,14 @@
 ## Conditions
 
 1. Click `Conditions` with no conditions. Assert that: the count shows how many candidates the query includes.
-2. Click `Condition` and add `Sex` `is` `Female`.
-   1. Assert that: the count updates after a moment.
+2. Click `Condition`, search for `Sex` and choose it. Assert that: its row opens, with the operator and the value.
+   1. Choose `Female`, then click the row to fold it. Assert that: it reads `is Female` under the description, and the count updates after a moment.
    2. Close and reopen the panel. Assert that: the same count is shown at once.
-3. Add a condition and leave its value empty. Assert that: the count asks to finish the conditions, and `Run query` is hidden.
-4. Click `Group`, set it to match `any` of its conditions and add two conditions to it. Assert that: the count includes candidates matching either condition.
-   1. Remove both conditions of the group. Assert that: the group is removed with the last one.
-   2. Click `Group` and leave the new group empty. Assert that: the count does not change.
+3. Add a condition, leave its value empty and fold it. Assert that: it shows `Choose a value`, the count asks to finish the conditions, and `Run query` is hidden.
+4. Click `Group` and add two conditions to it. Assert that: they are joined by `or`, and the count includes candidates matching either condition.
+   1. Change an `or` to `and`. Assert that: every word between the group's conditions changes, and only candidates matching both are counted.
+   2. Remove both conditions of the group. Assert that: the group is removed with the last one.
+   3. Click `Group`, then the close button beside the search bar. Assert that: the empty group is removed and the count does not change.
 5. Add a condition on a field with several values per session (for example `t1_file` in Imaging Browser) with `exists`, then change it to `does not exist`.
    1. Assert that: both queries run.
    2. Assert that: the two counts add up to the count with no condition, also when the condition is restricted to one visit.
@@ -45,7 +46,7 @@
    1. Assert that: a file of candidates is added as one condition listing them.
    2. Assert that: a file of candidates and visits is added as a group with one condition per line.
    3. Assert that: a line that does not match the chosen options is named in an error, and nothing is imported.
-7. Click the reset button beside `Match`. Assert that: the count is back to every candidate.
+7. Click the reset button in the panel's head. Assert that: the count is back to every candidate.
 
 ## Results
 

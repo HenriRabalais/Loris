@@ -20,30 +20,6 @@ export type DictionaryField = {
 };
 
 /**
- * A field's description, then its name and where it comes from in a
- * smaller line, for a list of fields
- *
- * @param {object} props - React props
- * @param {string} props.description - the field's description
- * @param {string} props.name - the field's name
- * @param {string} props.where - its category, such as its instrument
- * @returns {React.ReactElement} - the text
- */
-export function FieldText(props: {
-  description: string,
-  name: string,
-  where?: string,
-}) {
-  return <span className="dq-fb-text">
-    <span className="dq-fb-label">{props.description || props.name}</span>
-    <span className="dq-fb-meta">
-      <span className="dq-fb-name">{props.name}</span>
-      {props.where && <span className="dq-fb-where">{props.where}</span>}
-    </span>
-  </span>;
-}
-
-/**
  * A row in one of the side panels' lists of fields or queries
  *
  * The row is a button showing what the item is, with its name and a few
@@ -56,6 +32,8 @@ export function FieldText(props: {
  * @param {ReactNode[]} props.meta - details shown after the name
  * @param {boolean} props.selected - whether the item is chosen, for a row
  *                                   that adds or removes it
+ * @param {boolean} props.expanded - whether the row is open, for a row that
+ *                                   opens to show its children
  * @param {string} props.hint - what clicking the row does
  * @param {function} props.onClick - callback to call when the row is clicked
  * @param {ReactNode} props.tools - buttons and menus at the row's end
@@ -67,16 +45,19 @@ export function ListRow(props: {
   name?: string,
   meta?: ReactNode[],
   selected?: boolean,
+  expanded?: boolean,
   hint?: string,
   onClick: () => void,
   tools?: ReactNode,
   children?: ReactNode,
 }) {
   const meta = (props.meta || []).filter((m) => !!m);
-  return <li className={'dq-row' + (props.selected ? ' selected' : '')}>
+  const shaded = props.selected || props.expanded;
+  return <li className={'dq-row' + (shaded ? ' selected' : '')}>
     <button type="button" className="dq-row-main"
       title={props.hint}
       aria-pressed={props.selected}
+      aria-expanded={props.expanded}
       onClick={props.onClick}>
       <span className="dq-fb-text">
         <span className="dq-fb-label">{props.title}</span>

@@ -1,6 +1,13 @@
 /* The field browser in the results table's side panel */
+/* The panel fills the height, so its footer stays at the bottom */
+.rt-record-form:has(> .dq-fb) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+}
+
 .dq-fb {
-    min-height: 100%;
+    flex: 1 0 auto;
 }
 
 .dq-fb-find {
@@ -148,18 +155,13 @@
     overflow-wrap: anywhere;
 }
 
-.dq-fb-where {
-    color: var(--text-faint);
-    font-size: var(--font-size-xs);
-}
-
 .dq-fb-footer {
     position: sticky;
     bottom: 0;
     display: flex;
     justify-content: flex-end;
     gap: var(--space-sm);
-    margin: 0 calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg));
+    margin: auto calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg));
     padding: var(--space-md) var(--space-lg);
     border-top: 1px solid var(--border-subtle);
     background: var(--surface);

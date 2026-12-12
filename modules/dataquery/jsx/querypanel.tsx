@@ -6,14 +6,13 @@ import Textbox from 'jsx/Textbox';
 import Toggle from 'jsx/Toggle';
 import Button from 'jsx/Button';
 import Icon from 'jsx/Icon';
-import Tooltip from 'jsx/Tooltip';
 import {QueryGroup, QueryTerm} from './querydef';
 import {APIQueryField, FullDictionary, FieldDictionary} from './types';
 import {stripHTML, shortName} from './getdictionarydescription';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import {calcPayload} from './calcpayload';
 import {
-  useDictionaryFields, DictionaryField, FieldText, ListRow,
+  useDictionaryFields, DictionaryField, ListRow,
 } from './fieldbrowser';
 import '../css/fieldbrowser.css';
 import '../css/querypanel.css';
@@ -26,6 +25,9 @@ const NO_VALUE = ['isnull', 'isnotnull', 'exists', 'notexists'];
 
 // The most fields the condition picker shows at once
 const SHOWN = 50;
+
+// The most values or visits a condition names in its row
+const NAMED = 3;
 
 // Counts already made since the page opened, by query, so reopening the
 // panel shows them at once
@@ -117,26 +119,40 @@ function operatorsFor(
   t: any
 ): {[op: string]: string} {
   let options: {[op: string]: string};
-  if (['integer', 'date', 'interval', 'time', 'decimal'].includes(dict.type)) {
+  const is = {
+    eq: t('is', {ns: 'dataquery'}),
+    neq: t('is not', {ns: 'dataquery'}),
+  };
+  if (['date', 'time'].includes(dict.type)) {
     options = {
-      eq: '=', neq: '≠', lt: '<', lte: '≤', gte: '≥', gt: '>',
+      ...is,
+      lt: t('is before', {ns: 'dataquery'}),
+      lte: t('is no later than', {ns: 'dataquery'}),
+      gte: t('is no earlier than', {ns: 'dataquery'}),
+      gt: t('is after', {ns: 'dataquery'}),
+    };
+  } else if (['integer', 'interval', 'decimal'].includes(dict.type)) {
+    options = {
+      ...is,
+      lt: t('is less than', {ns: 'dataquery'}),
+      lte: t('is at most', {ns: 'dataquery'}),
+      gte: t('is at least', {ns: 'dataquery'}),
+      gt: t('is more than', {ns: 'dataquery'}),
     };
   } else if (dict.type === 'enumeration') {
     options = {
-      eq: t('is', {ns: 'dataquery'}),
-      neq: t('is not', {ns: 'dataquery'}),
+      ...is,
       in: t('is one of', {ns: 'dataquery'}),
     };
   } else if (dict.type === 'string' || dict.type === 'URI') {
     options = {
-      eq: '=',
-      neq: '≠',
+      ...is,
       startsWith: t('starts with', {ns: 'dataquery'}),
       contains: t('contains', {ns: 'dataquery'}),
       endsWith: t('ends with', {ns: 'dataquery'}),
     };
   } else {
-    options = {eq: '=', neq: '≠'};
+    options = is;
   }
   if (dict.cardinality === 'optional') {
     options.isnotnull = t('has data', {ns: 'dataquery'});
@@ -147,6 +163,41 @@ function operatorsFor(
     options.numberof = t('number of', {ns: 'dataquery'});
   }
   return options;
+}
+
+/**
+ * A list in words, naming the first few items and counting the rest
+ *
+ * @param {string[]} items - the items
+ * @param {any} t - useTranslation
+ * @returns {string} - the list
+ */
+function inWords(items: string[], t: any): string {
+  const more = items.length - NAMED;
+  return items.slice(0, NAMED).join(', ') + (more > 0
+    ? ' ' + t('and {{count}} more', {ns: 'dataquery', count: more})
+    : '');
+}
+
+/**
+ * The names of a condition's values
+ *
+ * @param {QueryTerm} term - the condition
+ * @param {FieldDictionary} dict - its field's dictionary
+ * @param {any} t - useTranslation
+ * @returns {string[]} - the names
+ */
+function valueNames(term: QueryTerm, dict: FieldDictionary, t: any): string[] {
+  const values = Array.isArray(term.value) ? term.value : [term.value];
+  return values.map((value) => {
+    if (dict.type === 'boolean' && term.op !== 'numberof') {
+      return String(value) === 'true'
+        ? t('True', {ns: 'loris'})
+        : t('False', {ns: 'loris'});
+    }
+    const i = (dict.options || []).indexOf(String(value));
+    return dict.labels?.[i] || String(value);
+  });
 }
 
 /**
@@ -222,9 +273,10 @@ function ValueInput(props: {
 }
 
 /**
- * The query's conditions in the results table's side panel. Conditions are
- * edited where they are listed, and apply as they change. A group matches
- * when all or any of its conditions do, and groups can be nested.
+ * The query's conditions in the results table's side panel. Each condition
+ * is a row that opens to be edited, and applies as it changes. The word
+ * between two rows says whether a group matches when all or any of its
+ * conditions do.
  *
  * @param {object} props - React props
  * @param {QueryGroup} props.query - the conditions
@@ -247,7 +299,9 @@ function QueryPanel(props: {
   footer?: ReactNode,
 }) {
   const {t} = useTranslation('dataquery');
+  // The group the picker adds to, and the open condition, as their paths
   const [adding, setAdding] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [importing, setImporting] = useState(false);
   const [count, setCount] = useState<number | null>(null);
@@ -352,9 +406,24 @@ function QueryPanel(props: {
         ? [...f.dict.visits]
         : undefined,
     );
+    const last = groupAt(props.query, path).group.length;
     edit((root) => groupAt(root, path).addTerm(term));
+    setOpened([...path, last].join('.'));
     setAdding(null);
     setSearch('');
+  };
+
+  /**
+   * Removes a condition or a group
+   *
+   * @param {Path} path - its path
+   * @returns {void}
+   */
+  const remove = (path: Path) => {
+    edit((root) => removeAt(root, path));
+    // The paths after the removed one have changed
+    setOpened(null);
+    setAdding(null);
   };
 
   /**
@@ -440,7 +509,7 @@ function QueryPanel(props: {
         <Textbox search
           value={search}
           onChange={setSearch}
-          label={t('Field to filter on', {ns: 'dataquery'})}
+          label={t('Search fields', {ns: 'dataquery'})}
           placeholder={t('Name or description', {ns: 'dataquery'})}
         />
         <Button display="quiet"
@@ -450,7 +519,7 @@ function QueryPanel(props: {
             // A group made only to hold this condition goes with it
             if (path.length > 0
               && groupAt(props.query, path).group.length === 0) {
-              edit((root) => removeAt(root, path));
+              remove(path);
             }
             setAdding(null);
           }}>
@@ -475,7 +544,7 @@ function QueryPanel(props: {
   };
 
   /**
-   * One condition, edited where it is listed
+   * One condition: a row that says what it asks for, and opens to change it
    *
    * @param {QueryTerm} term - the condition
    * @param {Path} path - its path
@@ -483,36 +552,22 @@ function QueryPanel(props: {
    */
   const condition = (term: QueryTerm, path: Path) => {
     const dict = dictOf(term);
-    const parent = path.slice(0, -1);
-    const index = path[path.length - 1];
-    /**
-     * Changes this condition
-     *
-     * @param {function} change - changes a copy of the condition
-     * @returns {void}
-     */
-    const update = (change: (copy: QueryTerm) => void) => edit((root) => {
-      const group = groupAt(root, parent);
-      const copy = (group.group[index] as QueryTerm).clone();
-      change(copy);
-      group.group[index] = copy;
-    });
-    const remove = <Button display="quiet"
+    const key = path.join('.');
+    const open = opened === key;
+    const name = shortName(term.category, term.fieldname);
+    const tools = <Button display="quiet"
       title={t('Remove this condition', {ns: 'dataquery'})}
       aria-label={t('Remove this condition', {ns: 'dataquery'})}
-      onClick={() => edit((root) => removeAt(root, path))}>
+      onClick={() => remove(path)}>
       <Icon name="close" />
     </Button>;
     if (!dict) {
-      return <div className="dq-qp-term">
-        <div className="dq-qp-term-head">
-          <span className="dq-fb-name">{term.fieldname}</span>
-          {remove}
-        </div>
-        <p className="dq-fb-note">
-          {t('Loading the field…', {ns: 'dataquery'})}
-        </p>
-      </div>;
+      return <ListRow key={key}
+        title={name}
+        meta={[t('Loading the field…', {ns: 'dataquery'})]}
+        onClick={() => setOpened(key)}
+        tools={tools}
+      />;
     }
     const operators = operatorsFor(dict, t);
     if (!operators[term.op]) {
@@ -520,57 +575,85 @@ function QueryPanel(props: {
         ? t('is one of', {ns: 'dataquery'})
         : term.op;
     }
-    const visitOptions: {[visit: string]: string} = {};
-    (dict.visits || []).forEach((v) => {
-      visitOptions[v] = v;
+    const visits = dict.scope === 'session' ? dict.visits || [] : [];
+    const chosenVisits = term.visits || visits;
+    let meta: ReactNode[];
+    if (open) {
+      meta = [categoryName(term.module, term.category)];
+    } else if (!termComplete(term)) {
+      meta = [<span key="needs" className="dq-qp-needs">
+        {t('Choose a value', {ns: 'dataquery'})}
+      </span>];
+    } else {
+      meta = [
+        operators[term.op] + (NO_VALUE.includes(term.op)
+          ? ''
+          : ' ' + inWords(valueNames(term, dict, t), t)),
+        chosenVisits.length < visits.length && t('at {{visits}}', {
+          ns: 'dataquery', visits: inWords(chosenVisits, t),
+        }),
+      ];
+    }
+    /**
+     * Changes this condition
+     *
+     * @param {function} change - changes a copy of the condition
+     * @returns {void}
+     */
+    const update = (change: (copy: QueryTerm) => void) => edit((root) => {
+      const group = groupAt(root, path.slice(0, -1));
+      const index = path[path.length - 1];
+      const copy = (group.group[index] as QueryTerm).clone();
+      change(copy);
+      group.group[index] = copy;
     });
-    return <div className="dq-qp-term">
-      <div className="dq-qp-term-head">
-        <FieldText
-          description={stripHTML(dict.description)}
-          name={shortName(term.category, term.fieldname)}
-          where={categoryName(term.module, term.category)}
-        />
-        {remove}
-      </div>
-      <div className="dq-qp-term-test">
-        <Select
-          multiple={false}
-          options={operators}
-          value={[term.op]}
-          label={t('Operator', {ns: 'dataquery'})}
+    return <ListRow key={key}
+      title={stripHTML(dict.description) || name}
+      name={open ? name : undefined}
+      meta={meta}
+      expanded={open}
+      onClick={() => setOpened(open ? null : key)}
+      tools={tools}>
+      {open && <div className="dq-qp-edit">
+        <div className="dq-qp-test">
+          <Select
+            multiple={false}
+            options={operators}
+            value={[term.op]}
+            label={t('Operator', {ns: 'dataquery'})}
+            onChange={(chosen) => update((copy) => {
+              const was = copy.op;
+              copy.op = chosen[0];
+              if ((was === 'in') !== (copy.op === 'in')) {
+                copy.value = copy.op === 'in' ? [] : '';
+              }
+            })}
+          />
+          <ValueInput
+            dict={dict}
+            term={term}
+            onChange={(value) => update((copy) => {
+              copy.value = value;
+            })}
+          />
+        </div>
+        {visits.length > 1 && <Select
+          options={Object.fromEntries(visits.map((v) => [v, v]))}
+          value={chosenVisits}
+          label={t('At any of these visits', {ns: 'dataquery'})}
+          searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
+          selectLabel={t('Select All', {ns: 'dataquery'})}
+          deselectLabel={t('Deselect All', {ns: 'dataquery'})}
           onChange={(chosen) => update((copy) => {
-            const was = copy.op;
-            copy.op = chosen[0];
-            if ((was === 'in') !== (copy.op === 'in')) {
-              copy.value = copy.op === 'in' ? [] : '';
-            }
+            copy.visits = chosen;
           })}
-        />
-        <ValueInput
-          dict={dict}
-          term={term}
-          onChange={(value) => update((copy) => {
-            copy.value = value;
-          })}
-        />
-      </div>
-      {dict.scope === 'session' && dict.visits && <Select
-        options={visitOptions}
-        value={term.visits || dict.visits}
-        label={t('At any of these visits', {ns: 'dataquery'})}
-        searchPlaceholder={t('Search visits', {ns: 'dataquery'})}
-        selectLabel={t('Select All', {ns: 'dataquery'})}
-        deselectLabel={t('Deselect All', {ns: 'dataquery'})}
-        onChange={(chosen) => update((copy) => {
-          copy.visits = chosen;
-        })}
-      />}
-      {dict.cardinality === 'many' && <p className="dq-fb-note">
-        {t('A candidate can have several values here; the condition '
-          + 'holds when at least one of them does.', {ns: 'dataquery'})}
-      </p>}
-    </div>;
+        />}
+        {dict.cardinality === 'many' && <p className="dq-fb-note">
+          {t('A candidate can have several values here; the condition '
+            + 'holds when at least one of them does.', {ns: 'dataquery'})}
+        </p>}
+      </div>}
+    </ListRow>;
   };
 
   /**
@@ -583,65 +666,53 @@ function QueryPanel(props: {
   const groupEditor = (group: QueryGroup, path: Path) => {
     const key = path.join('.');
     const inner = path.length > 0;
-    const clearAll = !inner && group.group.length > 0
-      && <Tooltip content={t('Remove every condition', {ns: 'dataquery'})}>
-        <Button display="quiet"
-          aria-label={t('Remove every condition', {ns: 'dataquery'})}
-          onClick={() => props.setQuery(new QueryGroup('and'))}>
-          <Icon name="reset" />
-        </Button>
-      </Tooltip>;
-    return <div className={inner
-      ? 'dq-qp-group inner'
-      : 'dq-qp-group rt-panel-card'}>
-      <div className={inner
-        ? 'dq-qp-group-head'
-        : 'dq-qp-group-head rt-record-card-head rt-panel-card-head'}>
-        <span>{t('Match', {ns: 'dataquery'})}</span>
-        <Select
-          appearance="button"
-          multiple={false}
-          options={{
-            and: t('all', {ns: 'dataquery'}),
-            or: t('any', {ns: 'dataquery'}),
-          }}
-          value={[group.operator]}
-          onChange={(chosen) => edit((root) => {
-            groupAt(root, path).operator = chosen[0] as 'and' | 'or';
-          })}
-        />
-        <span>{t('of these conditions', {ns: 'dataquery'})}</span>
-        {inner && <Button display="quiet"
-          title={t('Remove this group', {ns: 'dataquery'})}
-          aria-label={t('Remove this group', {ns: 'dataquery'})}
-          onClick={() => edit((root) => removeAt(root, path))}>
-          <Icon name="close" />
-        </Button>}
-        {clearAll}
-      </div>
-      {group.group.map((item, i) => <div key={i} className="dq-qp-item">
-        {item instanceof QueryGroup
-          ? groupEditor(item, [...path, i])
-          : condition(item, [...path, i])}
-      </div>)}
-      {adding === key ? picker(path) : <div className="dq-qp-group-actions">
+    return <div className={'dq-qp-group '
+      + (inner ? 'inner' : 'rt-panel-card')}>
+      {group.group.length > 0 && <ul className="dq-rows">
+        {group.group.map((item, i) => <React.Fragment key={i}>
+          {i > 0 && <li className="dq-qp-join">
+            <Select
+              appearance="button"
+              multiple={false}
+              options={{
+                and: t('and', {ns: 'dataquery'}),
+                or: t('or', {ns: 'dataquery'}),
+              }}
+              value={[group.operator]}
+              onChange={(chosen) => edit((root) => {
+                groupAt(root, path).operator = chosen[0] as 'and' | 'or';
+              })}
+            />
+          </li>}
+          {item instanceof QueryGroup
+            ? <li>{groupEditor(item, [...path, i])}</li>
+            : condition(item, [...path, i])}
+        </React.Fragment>)}
+      </ul>}
+      {adding === key ? picker(path) : <div className="dq-qp-actions">
         <Button display="quiet" onClick={() => {
           setSearch('');
+          setOpened(null);
           setAdding(key);
         }}>
           <Icon name="add" />
           {t('Condition', {ns: 'dataquery'})}
         </Button>
-        <Button display="quiet"
+        {!inner && <Button display="quiet"
           onClick={() => {
             // A new group opens with its search, so it never sits empty
-            edit((root) => groupAt(root, path).addGroup());
+            edit((root) => root.addGroup());
             setSearch('');
-            setAdding([...path, group.group.length].join('.'));
+            setOpened(null);
+            setAdding(String(group.group.length));
           }}>
           <Icon name="add" />
           {t('Group', {ns: 'dataquery'})}
-        </Button>
+        </Button>}
+        {inner && group.group.length !== 1 && <Button display="quiet"
+          onClick={() => remove(path)}>
+          {t('Remove this group', {ns: 'dataquery'})}
+        </Button>}
       </div>}
     </div>;
   };

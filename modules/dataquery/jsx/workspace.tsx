@@ -4,6 +4,7 @@ import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
 import Textbox from 'jsx/Textbox';
 import Icon from 'jsx/Icon';
+import Tooltip from 'jsx/Tooltip';
 import {useDismiss} from 'jsx/table/useDismiss';
 import {TableAction} from 'jsx/table/RecordTable';
 import ViewData, {
@@ -258,6 +259,15 @@ function QueryWorkspace(props: {
        * Opens the query's conditions in the side panel
        */
       renderForm: () => props.renderQuery(runButton),
+      tools: conditions > 0 && <Tooltip
+        content={t('Remove every condition', {ns: 'dataquery'})}>
+        <Button display="quiet"
+          aria-label={t('Remove every condition', {ns: 'dataquery'})}
+          onClick={() => props.onSetQuery(
+            props.fields, new QueryGroup('and'))}>
+          <Icon name="reset" />
+        </Button>
+      </Tooltip>,
     },
     {
       name: 'saved',
