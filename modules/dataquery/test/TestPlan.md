@@ -61,7 +61,7 @@
 1. Run a query with `PSCID` and a session field. Assert that: a progress bar is shown until the rows are loaded.
 2. In `Table settings`, change `One row per candidate` to `One row per visit`, then to `Visits as columns`. Assert that: the table changes at once and keeps its sort.
 3. Hover over a column header. Assert that: the description of the field is shown. Open a row and assert that the labels in the record panel show the same descriptions.
-4. In `One row per visit`, open `Filters` and set `At least` and `At most` on a numeric field. Assert that: only rows in that range remain.
+4. Open `Filters` and set `At least` and `At most` on a numeric field. Assert that: only rows with a value in that range remain, also in `One row per candidate` when a cell lists several visits.
 5. Assert that: `Candidates with no data`, at the foot of the `Table settings` menu, is disabled when only candidate fields such as `PSCID` are selected.
    1. Select `t1_file` (Image Acquisitions), run the query and turn off `Candidates with no data`. Assert that: only candidates with a t1 file remain.
 6. Change a field or a condition after a run.
@@ -74,6 +74,10 @@
 9. Select a field with labelled answers, such as `auditc_q1`, and run the query. Turn on `Answers as codes` at the foot of the `Table settings` menu.
    1. Assert that: the cells show the stored codes in place of the labels.
    2. Assert that: the downloaded CSV holds the codes too.
+10. Select `Sex`, a numeric field, a date field and the `Data_entry` field of an instrument, and run the query. Assert that: a small chart shows under each of their names, and the `Data_entry` values are green or amber.
+   1. Hover over a bar. Assert that: the text under the chart gives its value and count.
+   2. Click the bar. Assert that: the table keeps that number of rows, the other charts show in dark the part of each bar that remains, and `Filters` shows the filter. Click it again and assert that every row is back.
+   3. Turn off `Column charts` at the foot of the `Columns` menu and reload the page. Assert that: the charts stay hidden after the next run.
 
 ## Saved queries
 

@@ -10,6 +10,7 @@ import RecordTable, {
 import Select from 'jsx/Select';
 import Toggle from 'jsx/Toggle';
 import Icon from 'jsx/Icon';
+import {TagTone} from 'jsx/Tag';
 import {APIQueryField, APIQueryObject} from './types';
 import {QueryGroup} from './querydef';
 import {FullDictionary, FieldDictionary} from './types';
@@ -732,7 +733,12 @@ function expandLongitudinalCells(
   }
 }
 
-type ResultRecord = {key: string|number, cells: unknown[]};
+type ResultRecord = {
+  key: string|number,
+  cells: unknown[],
+  // For a cell that lists its visits, the values without the visits' labels
+  listed?: {[column: number]: unknown[]},
+};
 
 type ResultColumn = {
   // Names the column for the table's sort, filters and URL, the same in
@@ -746,6 +752,13 @@ type ResultColumn = {
   // A session field in the inline layout, one value per visit
   inline?: boolean,
   field?: APIQueryField,
+};
+
+// The tones of an instrument's own status fields
+const STATUS_TONES: {[field: string]: {[value: string]: TagTone}} = {
+  Administration: {All: 'success', Partial: 'warning'},
+  Data_entry: {'Complete': 'success', 'In Progress': 'warning'},
+  Validity: {Valid: 'success', Questionable: 'warning', Invalid: 'danger'},
 };
 
 /**
@@ -945,9 +958,9 @@ function layResults(
       field,
     };
   });
-  const records = rows.map((row, key) => ({
-    key,
-    cells: row.map((cell, n) => {
+  const records = rows.map((row, key) => {
+    const values: {[column: number]: unknown[]} = {};
+    const cells = row.map((cell, n) => {
       const dict = columns[n]?.dict;
       if (!dict || dict.scope !== 'session') {
         return plain(cell);
@@ -960,6 +973,7 @@ function layResults(
         return null;
       }
       const listed: string[] = [];
+      values[n] = [];
       for (const visit of visits) {
         const session = Object.values(sessions).find(
           (s) => s.VisitLabel === visit
@@ -967,9 +981,11 @@ function layResults(
         let shown: string|null = null;
         if (session && dict.cardinality === 'many' && session.values) {
           shown = joinManyValues(session.values, dict);
+          values[n].push(...Object.values(session.values));
         } else if (session && session.value !== undefined
             && session.value !== null && session.value !== '') {
           shown = optionDisplay(cellValue(session.value), dict, enumDisplay);
+          values[n].push(cellValue(session.value));
         }
         // A field with one visit shows its value alone, so the CSV holds
         // the value
@@ -981,8 +997,9 @@ function layResults(
         }
       }
       return listed;
-    }),
-  }));
+    });
+    return {key, cells, listed: values};
+  });
   return {columns, records};
 }
 
@@ -1085,17 +1102,24 @@ function ResultsTable(props: {
   ]);
   // Until the rows are laid out, the table shows a column per field
   const waiting = laid.columns.length === 0;
-  const columns: ResultColumn[] = waiting
-    ? props.fields.map((field) => ({
-      id: fieldId(field),
-      label: field.field,
-      dict: getDictionary(field, props.fulldictionary),
-      field,
-    }))
-    : laid.columns;
-  const records = waiting ? [] : keyByCandidate(laid.records, columns);
+  const {columns, records} = useMemo(() => {
+    const columns: ResultColumn[] = waiting
+      ? props.fields.map((field) => ({
+        id: fieldId(field),
+        label: field.field,
+        dict: getDictionary(field, props.fulldictionary),
+        field,
+      }))
+      : laid.columns;
+    return {
+      columns,
+      records: waiting ? [] : keyByCandidate(laid.records, columns),
+    };
+  }, [laid, waiting, props.fields, props.fulldictionary]);
 
-  const tableColumns: Column<ResultRecord>[] = columns.map((col, i) => {
+  const tableColumns: Column<ResultRecord>[] = useMemo(() => columns.map((
+    col, i
+  ) => {
     let kind = columnKind(col.dict, props.enumDisplay);
     if (col.visit) {
       const options: {[visit: string]: string} = {};
@@ -1107,7 +1131,8 @@ function ResultsTable(props: {
       }
       kind = {type: 'text', filter: {type: 'multiselect', options}};
     } else if (col.inline) {
-      kind = {type: 'text', filter: {type: 'text'}};
+      // The cell is text, and its filter is the field's own
+      kind = {type: 'text', filter: kind.filter};
     }
     const dict = col.dict;
     const isLink = dict !== null && dict.type === 'URI'
@@ -1122,6 +1147,9 @@ function ResultsTable(props: {
       group = props.categories.categories[col.field.module]
         ?.[col.field.category] || col.field.category;
     }
+    const tones = col.field?.module === 'instruments'
+      ? STATUS_TONES[shortName(col.field.category, col.field.field)]
+      : undefined;
     return {
       name: col.id,
       label,
@@ -1139,11 +1167,17 @@ function ResultsTable(props: {
        * @returns {any} - the value
        */
       value: (record: ResultRecord) => record.cells[i] ?? null,
+      filterValue: col.inline && kind.filter.type !== 'text'
+        ? (record: ResultRecord) => record.listed?.[i] ?? null
+        : undefined,
+      // A cell that lists its visits puts each one's label before its value
+      tag: tones && ((value: string) =>
+        tones[value.slice(value.lastIndexOf(': ') + 1).trim()]),
       link: isLink
         ? (value: unknown) => value ? String(value) : undefined
         : undefined,
     };
-  });
+  }), [columns, records, props.categories, props.enumDisplay]);
 
   // The record panel and the filters show each instrument's fields together,
   // under the candidate's identifier
@@ -1178,6 +1212,7 @@ function ResultsTable(props: {
       + 'the query again. To choose which candidates the query returns, use '
       + 'Conditions.', {ns: 'dataquery'})}
     viewTabs={false}
+    charts
     recordLayout={{title: idColumn?.id, sections}}
     csv={{filename: 'data'}}
     fill
