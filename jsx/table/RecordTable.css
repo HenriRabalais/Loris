@@ -1534,13 +1534,20 @@ body:has(.rt-fill) .navbar {
     margin-left: auto;
 }
 
-/* Buttons at the toolbar's start keep their width, and the tabs before
-   them scroll */
+/* Buttons at the toolbar's start, set apart from the tabs by a rule */
 .rt-start-actions {
     flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: var(--space-xs);
+    margin-left: calc(-1 * var(--space-md)); /* icon under the title */
+}
+
+.rt-start-actions:has(+ .rt-heading > .rt-tabs)::after {
+    content: "";
+    height: 20px;
+    margin-left: var(--space-md);
+    border-left: 1px solid var(--border);
 }
 
 /* A strip of tabs too long for its room fades at the edges it is cut at */
@@ -1574,6 +1581,7 @@ body:has(.rt-fill) .navbar {
     height: auto;
     align-items: center;
     padding-top: 4px;
+    scroll-margin-inline: 40px; /* clear of the strip's faded edges */
     white-space: nowrap;
 }
 
@@ -1616,6 +1624,11 @@ body:has(.rt-fill) .navbar {
         flex: 1 0 100%;
         min-height: 44px;
         border-bottom: 1px solid var(--border-subtle);
+    }
+
+    /* Leaves room for the buttons before the tabs */
+    .rt-toolbar > .rt-start-actions + .rt-heading {
+        flex: 1 1 calc(100% - 72px);
     }
 
     .rt-toolbar .rt-search-closed,

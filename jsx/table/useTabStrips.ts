@@ -1,4 +1,4 @@
-import {useEffect, RefObject} from 'react';
+import {useEffect, useRef, RefObject} from 'react';
 
 /**
  * Marks each strip of tabs inside the referenced element with the edges it
@@ -6,9 +6,29 @@ import {useEffect, RefObject} from 'react';
  * fade them. A strip has no scrollbar, so a mouse wheel turned over it
  * scrolls it sideways.
  *
+ * A tab that becomes the selected one is scrolled into view.
+ *
  * @param ref - the element holding the strips
  */
-export function useTabsFade(ref: RefObject<HTMLElement>) {
+export function useTabStrips(ref: RefObject<HTMLElement>) {
+  const selected = useRef<Element | null>(null);
+  useEffect(() => {
+    const tab = ref.current?.querySelector(
+      '.rt-tabs [aria-selected="true"]'
+    ) ?? null;
+    if (tab && tab !== selected.current) {
+      const still = window.matchMedia?.(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      tab.scrollIntoView({
+        behavior: still ? 'auto' : 'smooth',
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    }
+    selected.current = tab;
+  });
+
   useEffect(() => {
     const strips = Array.from(
       ref.current?.querySelectorAll<HTMLElement>('.rt-tabs') ?? []

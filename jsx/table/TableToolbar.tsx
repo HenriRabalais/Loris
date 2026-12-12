@@ -3,9 +3,10 @@ import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
 import Select from 'jsx/Select';
 import Textbox from 'jsx/Textbox';
+import Tooltip from 'jsx/Tooltip';
 import {Icon} from './icons';
 import ViewTabs from './ViewTabs';
-import {useTabsFade} from './useTabsFade';
+import {useTabStrips} from './useTabStrips';
 import type {Column, TableAction} from './RecordTable';
 import type {TableState} from './useTableState';
 
@@ -113,7 +114,7 @@ function TableToolbar<R>(props: {
   };
   const searchRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
-  useTabsFade(headingRef);
+  useTabStrips(headingRef);
 
   useEffect(() => {
     if (searchOpen) {
@@ -179,23 +180,32 @@ function TableToolbar<R>(props: {
     } else if (action.quiet) {
       display = 'quiet';
     }
+    let label: ReactNode = action.label;
+    if (action.iconOnly) {
+      label = null;
+    } else if (action.quiet) {
+      label = <span className="rt-label" aria-hidden="true">
+        {action.label}
+      </span>;
+    }
     return (
       <span key={action.name} className={`action-${action.name}`}>
-        <Button
-          display={display}
-          aria-label={action.quiet ? action.label : undefined}
-          onClick={() => action.renderForm
-            ? props.onAction(action.name)
-            : action.onClick?.()}
-        >
-          {action.icon && <Icon name={action.icon} />}
-          {action.quiet
-            ? <span className="rt-label" aria-hidden="true">
-              {action.label}
-            </span>
-            : action.label}
-          {!!action.count && <span className="rt-badge">{action.count}</span>}
-        </Button>
+        <Tooltip content={action.iconOnly ? action.label : ''}>
+          <Button
+            display={display}
+            aria-label={action.quiet || action.iconOnly
+              ? action.label : undefined}
+            onClick={() => action.renderForm
+              ? props.onAction(action.name)
+              : action.onClick?.()}
+          >
+            {action.icon && <Icon name={action.icon} />}
+            {label}
+            {!!action.count && (
+              <span className="rt-badge">{action.count}</span>
+            )}
+          </Button>
+        </Tooltip>
       </span>
     );
   };
@@ -243,15 +253,15 @@ function TableToolbar<R>(props: {
         )}
       </div>
       <div className="rt-toolbar">
-        <div className="rt-heading" ref={headingRef}>
-          {props.viewTabs !== false && <ViewTabs state={state} />}
-          {props.tabs}
-        </div>
         {startActions.length > 0 && (
           <div className="rt-start-actions">
             {startActions.map(actionButton)}
           </div>
         )}
+        <div className="rt-heading" ref={headingRef}>
+          {props.viewTabs !== false && <ViewTabs state={state} />}
+          {props.tabs}
+        </div>
         {props.selection || <>
           {searchOpen || keyword ? (
             <div
