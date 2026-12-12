@@ -826,112 +826,6 @@
     opacity: 0.35;
 }
 
-/* Column charts: a row under the header with a small chart of each
-   column's values */
-
-.rt-table thead .rt-chart-row td {
-    position: sticky;
-    top: 36px;
-    z-index: 4;
-    box-sizing: border-box;
-    height: 60px;
-    padding: var(--space-xs) var(--space-lg);
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-    text-align: left;
-    vertical-align: bottom;
-}
-
-.rt-table thead .rt-under-band + .rt-chart-row td {
-    top: 68px;
-}
-
-.rt-table thead .rt-chart-row .rt-sticky {
-    z-index: 5;
-    background: var(--surface);
-}
-
-.rt-chart {
-    position: relative;
-}
-
-.rt-bars {
-    display: flex;
-    gap: 2px;
-    height: 30px;
-}
-
-.rt-bar {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 18px;
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-}
-
-.rt-bar:disabled {
-    border-bottom: 1px solid var(--border);
-    cursor: default;
-}
-
-.rt-bar span {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    border-radius: 2px 2px 0 0;
-    background: var(--blue-3);
-    transform-origin: bottom;
-    transition: height var(--duration-base) var(--ease);
-    animation: rt-bar-grow var(--duration-slow) var(--ease);
-}
-
-/* A bar too short to draw still shows there is something to count */
-.rt-bar:enabled span:first-child {
-    min-height: 2px;
-}
-
-.rt-bar .rt-bar-shown {
-    background: var(--blue-4);
-}
-
-.rt-bar:enabled:hover span:first-child {
-    box-shadow: 0 0 0 1px var(--blue-4);
-}
-
-.rt-chart-caption {
-    display: block;
-    overflow: hidden;
-    color: var(--text-muted);
-    font-size: 11px;
-    font-weight: 400;
-    line-height: 18px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* While a bar is pointed at, its caption runs past the column */
-.rt-table thead td:has(> .rt-chart-pointed) {
-    z-index: 5;
-}
-
-.rt-chart-pointed .rt-chart-caption {
-    width: max-content;
-    min-width: 100%;
-    padding-right: var(--space-xs);
-    background: var(--surface);
-    color: var(--text);
-}
-
-@keyframes rt-bar-grow {
-    from {
-        transform: scaleY(0);
-    }
-}
-
 /* The first rows fade in */
 .rt-arriving tbody tr {
     animation: rt-arrive var(--duration-slow) var(--ease) backwards;
@@ -944,9 +838,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .rt-bar span,
     .rt-arriving tbody tr {
-        transition: none;
         animation: none;
     }
 }

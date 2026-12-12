@@ -3,7 +3,6 @@ import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
 import Select from 'jsx/Select';
 import Textbox from 'jsx/Textbox';
-import Toggle from 'jsx/Toggle';
 import Tooltip from 'jsx/Tooltip';
 import {Icon} from './icons';
 import ViewTabs from './ViewTabs';
@@ -11,31 +10,19 @@ import {useTabStrips} from './useTabStrips';
 import type {Column, TableAction} from './RecordTable';
 import type {TableState} from './useTableState';
 
-// Whether the columns' charts show, and what turns them on or off. It is
-// disabled for a table too large to chart.
-type ChartsSetting = {
-  on: boolean,
-  disabled: boolean,
-  onChange: (on: boolean) => void,
-};
-
 /**
  * The menu that shows, hides and finds the table's columns
  *
  * @param props - React props
  * @param props.state - the table's state
  * @param props.iconOnly - shows the icon alone
- * @param props.charts - the switch for the columns' charts, when the table
- *                       has them
  */
 export function ColumnsMenu<R>(props: {
   state: TableState<R>,
   iconOnly?: boolean,
-  charts?: ChartsSetting,
 }) {
   const {t} = useTranslation(['loris']);
   const {orderedColumns, visibleColumns, setHidden, lead} = props.state;
-  const {charts} = props;
   // The record's identifier is always shown, so it isn't listed.
   const listed = orderedColumns.filter((c) => c.name !== lead);
   const options: {[name: string]: string} = {};
@@ -67,13 +54,6 @@ export function ColumnsMenu<R>(props: {
       onChange={(values) => setHidden(
         listed.map((c) => c.name).filter((n) => !values.includes(n))
       )}
-      footer={charts && <Toggle
-        name="columncharts"
-        checked={charts.on}
-        disabled={charts.disabled}
-        onChange={charts.onChange}
-        label={t('Column charts')}
-      />}
     />
   );
 }
@@ -97,8 +77,6 @@ export function ColumnsMenu<R>(props: {
  * @param props.captureFind - whether Ctrl or Cmd and F opens Search
  * @param props.bare - whether the bar leaves out search and the display
  *                     controls, for a page with no table yet
- * @param props.charts - the switch for the columns' charts, when the table
- *                       has them
  * @param props.filters - the Filters button, first of the display controls
  * @param props.selection - the selection and what can be done to it, shown
  *                          in place of the controls while rows are selected
@@ -117,7 +95,6 @@ function TableToolbar<R>(props: {
   onAction: (name: string) => void,
   captureFind?: boolean,
   bare?: boolean,
-  charts?: ChartsSetting,
   filters?: ReactNode,
   selection?: ReactNode,
   state: TableState<R>,
@@ -348,7 +325,7 @@ function TableToolbar<R>(props: {
                 onChange={(values) => setGroupBy(values[0] || '')}
               />
             </span>
-            <ColumnsMenu state={state} charts={props.charts} />
+            <ColumnsMenu state={state} />
           </div>
           {actionButtons && (
             <div

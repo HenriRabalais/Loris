@@ -31,7 +31,7 @@ export function displayOf<R>(
 }
 
 /**
- * Returns the value a column's filter and chart read for a record
+ * Returns the value a column's filter reads for a record
  *
  * @param column - the column
  * @param record - the record
