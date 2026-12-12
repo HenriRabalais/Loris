@@ -3,8 +3,12 @@
 ## Page
 
 1. Ensure the module loads only for a user that has the `dataquery_view` permission. They must also have access to the dictionary module.
-2. Assert that: the page opens on an empty results table, with no breadcrumbs, and the message `Open Fields to choose what to see.`
-3. Assert that: the `Run query` button appears only once a field is selected and every condition has a value.
+2. Assert that: the page opens with `Choose fields` and up to three of your recent queries, with no breadcrumbs and no table. A query that shows as a tab is not listed.
+   1. Click one of the recent queries. Assert that: it is loaded and runs.
+   2. Reload the page and click `All saved queries`. Assert that: the `Saved queries` panel opens.
+   3. Open the page as a user who has run no query. Assert that: only `Choose fields` shows.
+3. Click `Choose fields` and add a field. Assert that: the panel stays open, and the table shows the field's column over blank rows with a `Run query` button.
+   1. Add a condition with no value. Assert that: `Run query` is hidden until the condition has a value.
 
 ## Fields
 

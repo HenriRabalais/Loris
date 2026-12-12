@@ -562,9 +562,6 @@ msgstr ""
 msgid "Open Fields to choose what to see."
 msgstr ""
 
-msgid "Run the query to see the results."
-msgstr ""
-
 msgid "One row per candidate"
 msgstr ""
 
@@ -881,4 +878,25 @@ msgid "Choose a value"
 msgstr ""
 
 msgid "at {{visits}}"
+msgstr ""
+
+msgid "Start a new query"
+msgstr ""
+
+msgid "Choose the fields you want as columns. Add conditions to narrow the candidates."
+msgstr ""
+
+msgid "Choose fields"
+msgstr ""
+
+msgid "Pick up where you left off"
+msgstr ""
+
+msgid "All saved queries"
+msgstr ""
+
+msgid "Run the query to fill in these columns."
+msgstr ""
+
+msgid "Choose a value for every condition, then run the query."
 msgstr ""

@@ -1030,6 +1030,10 @@ function keyByCandidate(
  * @param {number} props.progress - how far the loading is, out of 100
  * @param {ReactNode} props.controls - more controls for the toolbar
  * @param {string} props.emptyMessage - what shows when no row matches
+ * @param {function} props.start - what shows in place of the table, given
+ *                                 what opens an action's panel
+ * @param {ReactNode} props.waiting - what shows over blank rows until the
+ *                                    query runs
  * @param {TableAction[]} props.actions - the table's own actions
  * @param {ReactNode} props.tabs - tabs shown at the toolbar's start
  * @param {boolean} props.idle - whether no query has run yet, so the table
@@ -1051,6 +1055,8 @@ function ResultsTable(props: {
   progress?: number,
   controls?: ReactNode,
   emptyMessage?: string,
+  start?: (open: (action: string) => void) => ReactNode,
+  waiting?: ReactNode,
   actions?: TableAction[],
   tabs?: ReactNode,
   idle?: boolean,
@@ -1166,6 +1172,8 @@ function ResultsTable(props: {
     tabs={props.tabs}
     onColumnMove={props.onColumnMove}
     emptyMessage={props.emptyMessage}
+    start={props.start}
+    waiting={props.waiting}
     filtersNote={t('Filters narrow the rows already shown, without running '
       + 'the query again. To choose which candidates the query returns, use '
       + 'Conditions.', {ns: 'dataquery'})}

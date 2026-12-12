@@ -11,11 +11,15 @@ import ViewData, {
   ResultsTable, EnumDisplayTypes, inColumnOrder,
 } from './viewdata';
 import {APIQueryField, FlattenedQuery, FullDictionary} from './types';
-import {queryParts} from './queriespanel';
+import {queryParts, eachOnce} from './queriespanel';
+import StartPage from './startpage';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import '../css/workspace.css';
 import {QueryGroup} from './querydef';
 import {queryComplete, conditionsIn} from './querypanel';
+
+// How many recent queries the start page lists
+const RECENT = 3;
 
 type QueryRun = {
   fields: APIQueryField[],
@@ -78,6 +82,8 @@ function among(field: APIQueryField, fields: APIQueryField[]): boolean {
  *                                      reverting to the last run
  * @param {FlattenedQuery[]|null} props.tabs - the saved queries shown as
  *                                             tabs, or null until they load
+ * @param {FlattenedQuery[]|null} props.recent - the user's recent runs, or
+ *                                               null until they load
  * @param {function} props.onSaveTab - saves the query on the page under a
  *                                     name, as a tab
  * @returns {React.ReactElement} - the page
@@ -96,6 +102,7 @@ function QueryWorkspace(props: {
   ) => ReactNode,
   onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
   tabs: FlattenedQuery[] | null,
+  recent: FlattenedQuery[] | null,
   onSaveTab: (name: string) => void,
 }) {
   const {t} = useTranslation('dataquery');
@@ -110,15 +117,19 @@ function QueryWorkspace(props: {
   const changed = run !== null
     && (queryKey([], run.filters) !== queryKey([], props.filters)
       || props.fields.some((field) => !among(field, run.fields)));
+  const conditions = conditionsIn(props.filters);
+  // The page opens with only the candidate's identifier chosen
+  const untouched = run === null && conditions === 0
+    && props.fields.every((field) => field.field === 'PSCID'
+      && field.category === 'Identifiers');
   const canRun = props.fields.length > 0 && queryComplete(props.filters)
-    && (run === null || changed);
+    && (run === null || changed) && !untouched;
 
   // The selected fields the last run returned, in their current order and
   // with their current visits
   const shownFields = useMemo(() => run === null ? [] : props.fields.filter(
     (field) => among(field, run.fields)
   ), [run, props.fields]);
-  const conditions = conditionsIn(props.filters);
 
   /**
    * Runs the query as it stands
@@ -184,6 +195,7 @@ function QueryWorkspace(props: {
   // The server keeps each query once, so saving a query that is already a
   // tab would only rename it
   const canSaveTab = props.fields.length > 0 && queryComplete(props.filters)
+    && !untouched
     && !tabQueries.some((tab) => tab.on);
 
   const tabs = <>
@@ -235,6 +247,20 @@ function QueryWorkspace(props: {
       </form>}
     </div>}
   </>;
+
+  // The last queries run that have no tab
+  const recent = props.recent && props.tabs && eachOnce(props.recent)
+    .filter((q) => !props.tabs?.some((tab) => tab.QueryID === q.QueryID))
+    .slice(0, RECENT);
+
+  let waitingFor = t('Run the query to fill in these columns.',
+    {ns: 'dataquery'});
+  if (props.fields.length === 0) {
+    waitingFor = t('Open Fields to choose what to see.', {ns: 'dataquery'});
+  } else if (!canRun) {
+    waitingFor = t('Choose a value for every condition, then run the query.',
+      {ns: 'dataquery'});
+  }
 
   const actions: TableAction[] = [
     {
@@ -329,9 +355,21 @@ function QueryWorkspace(props: {
         fulldictionary={props.fulldictionary}
         emptyVisits={false}
         enumDisplay={EnumDisplayTypes.EnumLabel}
-        emptyMessage={props.fields.length === 0
-          ? t('Open Fields to choose what to see.', {ns: 'dataquery'})
-          : t('Run the query to see the results.', {ns: 'dataquery'})}
+        start={untouched ? (open) => <StartPage
+          recent={recent}
+          categories={props.categories}
+          onChooseFields={() => open('fields')}
+          onShowSaved={() => open('saved')}
+          onLoad={(q) => {
+            const [fields, filters] = queryParts(q);
+            props.onSetQuery(fields, filters);
+            runOf(fields, filters);
+          }}
+        /> : undefined}
+        waiting={<div className="dq-waiting">
+          <p>{waitingFor}</p>
+          {runButton}
+        </div>}
       />
       : <ViewData
         t={props.t}

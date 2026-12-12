@@ -117,6 +117,7 @@ function DataQueryApp(props: {
   return <QueryWorkspace
     t={props.t}
     tabs={queries.loaded ? tabQueries : null}
+    recent={queries.recentLoaded ? queries.recent : null}
     onSaveTab={async (name) => {
       const id = await saveQuery(selectedFields, query, name);
       if (id !== null) {

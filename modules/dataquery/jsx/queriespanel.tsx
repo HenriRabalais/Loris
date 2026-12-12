@@ -80,6 +80,54 @@ async function patchQuery(id: number, params: string): Promise<boolean> {
 }
 
 /**
+ * The queries with each listed once, at its latest run
+ *
+ * @param {FlattenedQuery[]} queries - the runs, latest first
+ * @returns {FlattenedQuery[]} - the queries
+ */
+function eachOnce(queries: FlattenedQuery[]): FlattenedQuery[] {
+  return queries.filter((q, i) =>
+    queries.findIndex((other) => other.QueryID === q.QueryID) === i);
+}
+
+/**
+ * What a saved query holds and where it comes from, in words
+ *
+ * @param {FlattenedQuery} q - the query
+ * @param {any} t - useTranslation
+ * @returns {object} - its first fields, how many conditions it has, and when
+ *                     it ran or who shared it, each empty when there is none
+ */
+function describeQuery(q: FlattenedQuery, t: any) {
+  const count = conditionsIn(q.criteria);
+  let conditions = '';
+  if (count > 0) {
+    conditions = count === 1
+      ? t('1 condition', {ns: 'dataquery'})
+      : t('{{count}} conditions', {ns: 'dataquery', count: count});
+  }
+  const fieldNames = q.fields.slice(0, 3)
+    .map((f) => shortName(f.category, f.field))
+    .join(', ') + (q.fields.length > 3
+    ? ' ' + t('and {{count}} more', {
+      ns: 'dataquery', count: q.fields.length - 3,
+    })
+    : '');
+  let when = '';
+  if (q.RunTime) {
+    const dates = new Intl.DateTimeFormat(undefined,
+      {dateStyle: 'medium', timeStyle: 'short'});
+    when = t('Run {{date}}', {
+      ns: 'dataquery', date: dates.format(new Date(q.RunTime)),
+    });
+  } else if (q.SharedBy && q.SharedBy.length > 0) {
+    when = t('Shared by {{people}}',
+      {ns: 'dataquery', people: q.SharedBy.join(', ')});
+  }
+  return {fieldNames, conditions, when};
+}
+
+/**
  * The saved queries in the results table's side panel: the ones run
  * recently, starred, shared, and pinned for the study. The server keeps each
  * query once; a name, a star or a share belongs to that stored query, so the
@@ -130,8 +178,7 @@ function QueriesPanel(props: {
     login: false});
 
   const lists: {[key in List]: FlattenedQuery[]} = {
-    recent: props.queries.recent.filter((q, i, all) =>
-      all.findIndex((other) => other.QueryID === q.QueryID) === i),
+    recent: eachOnce(props.queries.recent),
     saved: props.queries.all.filter((q) => q.Name),
     starred: props.queries.all.filter((q) => q.Starred),
     shared: props.queries.shared,
@@ -192,8 +239,6 @@ function QueriesPanel(props: {
     shared: t('Shared', {ns: 'dataquery'}),
     study: t('Study', {ns: 'dataquery'}),
   };
-  const dates = new Intl.DateTimeFormat(undefined,
-    {dateStyle: 'medium', timeStyle: 'short'});
 
   return <div className="dq-fb dq-qs">
     <div className="dq-qs-tabs" role="tablist">
@@ -215,30 +260,11 @@ function QueriesPanel(props: {
       {shown.map((q) => {
         const title = q.Name || q.AdminName
           || t('Unnamed query', {ns: 'dataquery'});
-        const conditions = conditionsIn(q.criteria);
-        const conditionText = conditions === 1
-          ? t('1 condition', {ns: 'dataquery'})
-          : t('{{count}} conditions', {ns: 'dataquery', count: conditions});
-        const fieldNames = q.fields.slice(0, 3)
-          .map((f) => shortName(f.category, f.field))
-          .join(', ') + (q.fields.length > 3
-          ? ' ' + t('and {{count}} more', {
-            ns: 'dataquery', count: q.fields.length - 3,
-          })
-          : '');
-        let when = '';
-        if (q.RunTime) {
-          when = t('Run {{date}}', {
-            ns: 'dataquery', date: dates.format(new Date(q.RunTime)),
-          });
-        } else if (q.SharedBy && q.SharedBy.length > 0) {
-          when = t('Shared by {{people}}',
-            {ns: 'dataquery', people: q.SharedBy.join(', ')});
-        }
+        const {fieldNames, conditions, when} = describeQuery(q, t);
         return <ListRow key={q.QueryID}
           title={title}
           meta={[
-            fieldNames + (conditions > 0 ? ' · ' + conditionText : ''),
+            fieldNames + (conditions ? ' · ' + conditions : ''),
             when,
           ]}
           hint={t('Put this query on the page and run it', {ns: 'dataquery'})}
@@ -325,5 +351,5 @@ function QueriesPanel(props: {
   </div>;
 }
 
-export {queryParts, saveQuery};
+export {queryParts, saveQuery, eachOnce, describeQuery};
 export default QueriesPanel;
