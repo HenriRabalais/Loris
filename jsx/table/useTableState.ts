@@ -2,7 +2,7 @@ import {useState, useMemo, useEffect, useCallback} from 'react';
 import {matchesFilter, Filters} from './filterMatch';
 import {
   displayOf, compareValues, isEmptyFilter, filtersFromURL, filtersToURL,
-  loadViews, storeViews, columnBlocks, filterValueOf,
+  loadViews, storeViews, filterValueOf,
 } from './tableState';
 import type {
   Column, SortKey, ViewState, SavedView, PresetView,
@@ -63,7 +63,7 @@ export function useTableState<R>(
     hidden: columns.filter((c) => c.hidden).map((c) => c.name),
     order: [
       ...columns.filter((c) => c.name === lead),
-      ...columnBlocks(columns.filter((c) => c.name !== lead)).flat(),
+      ...columns.filter((c) => c.name !== lead),
     ].map((c) => c.name),
     groupBy: '',
   }), [columns, lead, props.defaultSort]);
@@ -107,32 +107,17 @@ export function useTableState<R>(
     return map;
   }, [columns]);
 
-  const blocks = columnBlocks([
+  const orderedColumns = [
+    ...(lead ? [byName[lead]] : []),
     ...order.filter((n) => byName[n] && n !== lead).map((n) => byName[n]),
     ...columns.filter((c) => !order.includes(c.name) && c.name !== lead),
-  ]);
-  const orderedColumns = [...(lead ? [byName[lead]] : []), ...blocks.flat()];
+  ];
   const visibleColumns = orderedColumns.filter(
     (c) => c.name === lead || !hidden.includes(c.name)
   );
-  const visibleBlocks = columnBlocks(
-    visibleColumns.filter((c) => c.name !== lead)
-  );
 
   /**
-   * Puts the columns after the first in a new order
-   *
-   * @param next - the columns, in their new order
-   * @returns every column's name, in the new order
-   */
-  const reorder = (next: Column<R>[]): string[] => {
-    const names = [lead, ...next.map((c) => c.name)];
-    setOrder(names);
-    return names;
-  };
-
-  /**
-   * Moves a column to the place of another in its group
+   * Moves a column to another column's place
    *
    * @param from - the column moved
    * @param to - the column whose place it takes
@@ -145,78 +130,27 @@ export function useTableState<R>(
     to: string,
     after?: boolean,
   ): string[] | undefined => {
-    const block = blocks.find((b) => b.includes(byName[from]));
-    if (from === to || !block?.includes(byName[to])) {
+    if (from === to || from === lead || to === lead) {
       return undefined;
     }
-    const rightward = block.indexOf(byName[from]) < block.indexOf(byName[to]);
-    const moved = block.filter((c) => c.name !== from);
-    moved.splice(
-      moved.indexOf(byName[to]) + ((after ?? rightward) ? 1 : 0),
-      0,
-      byName[from],
-    );
-    return reorder(blocks.flatMap((b) => b === block ? moved : b));
+    const all = orderedColumns.map((c) => c.name);
+    const rightward = all.indexOf(from) < all.indexOf(to);
+    const names = all.filter((n) => n !== from);
+    names.splice(names.indexOf(to) + ((after ?? rightward) ? 1 : 0), 0, from);
+    setOrder(names);
+    return names;
   };
 
   /**
-   * Moves a column's whole group to another's place. A column with no group
-   * moves by itself.
-   *
-   * @param from - a column of the group moved
-   * @param to - a column of the group whose place it takes
-   * @param after - whether it goes just after that group rather than just
-   *                before it; by default it takes that group's place
-   * @returns the columns' names in their new order, or nothing if none moved
-   */
-  const moveGroup = (
-    from: string,
-    to: string,
-    after?: boolean,
-  ): string[] | undefined => {
-    const block = blocks.find((b) => b.includes(byName[from]));
-    const target = blocks.find((b) => b.includes(byName[to]));
-    if (!block || !target || block === target) {
-      return undefined;
-    }
-    const rightward = blocks.indexOf(block) < blocks.indexOf(target);
-    const moved = blocks.filter((b) => b !== block);
-    moved.splice(
-      moved.indexOf(target) + ((after ?? rightward) ? 1 : 0), 0, block
-    );
-    return reorder(moved.flat());
-  };
-
-  /**
-   * Moves a column's whole group one place among the visible groups
-   *
-   * @param columnName - a column of the group moved
-   * @param by - -1 for left, 1 for right
-   * @returns the columns' names in their new order, or nothing if none moved
-   */
-  const nudgeGroup = (columnName: string, by: number) => {
-    const i = visibleBlocks.findIndex((b) => b.includes(byName[columnName]));
-    const target = visibleBlocks[i + by];
-    return i >= 0 && target ? moveGroup(columnName, target[0].name) : undefined;
-  };
-
-  /**
-   * Moves a column one place among its group's visible columns. The only
-   * visible column of a group takes the group with it.
+   * Moves a column one place among the visible columns
    *
    * @param columnName - the column moved
    * @param by - -1 for left, 1 for right
    * @returns the columns' names in their new order, or nothing if none moved
    */
   const nudgeColumn = (columnName: string, by: number) => {
-    const block = visibleBlocks.find((b) => b.includes(byName[columnName]));
-    if (!block) {
-      return undefined;
-    }
-    if (block.length === 1) {
-      return nudgeGroup(columnName, by);
-    }
-    const target = block[block.indexOf(byName[columnName]) + by];
+    const i = visibleColumns.findIndex((c) => c.name === columnName);
+    const target = visibleColumns[i + by];
     return target ? moveColumn(columnName, target.name) : undefined;
   };
 
@@ -657,11 +591,8 @@ export function useTableState<R>(
     lead,
     orderedColumns,
     visibleColumns,
-    visibleBlocks,
     moveColumn,
-    moveGroup,
     nudgeColumn,
-    nudgeGroup,
     views,
     activeView,
     presets,
