@@ -220,9 +220,12 @@ function RecordTable<R>(props: Props<R>) {
   // and opening either puts the filters away.
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const dragged = useRef<string>('');
+  // The column being dragged, and whether its whole group goes with it
+  const [dragged, setDragged] = useState<
+    {name: string, whole: boolean} | null
+  >(null);
   const [dropTarget, setDropTarget] = useState('');
-  // Whether a dragged column would land after the column under the pointer
+  // Whether what is dragged would land after what is under the pointer
   const [dropAfter, setDropAfter] = useState(false);
 
   const [menu, setMenu] = useState<string | null>(null);
@@ -288,8 +291,11 @@ function RecordTable<R>(props: Props<R>) {
     setCollapsed,
     orderedColumns,
     visibleColumns,
+    visibleBlocks,
     moveColumn,
+    moveGroup,
     nudgeColumn,
+    nudgeGroup,
     filters,
     keyword,
     groups,
@@ -659,17 +665,158 @@ function RecordTable<R>(props: Props<R>) {
   const detail = props.renderDetail;
   const columnCount = visibleColumns.length + (selectable ? 1 : 0) + 1;
   const leadCells = selectable ? 1 : 0;
-  const hasGroups = visibleColumns.some((c) => c.group);
-  const groupBands: {label: string, span: number}[] = [];
-  visibleColumns.forEach((column) => {
-    const label = column.group || '';
-    const last = groupBands[groupBands.length - 1];
-    if (last && last.label === label) {
-      last.span++;
-    } else {
-      groupBands.push({label, span: 1});
+
+  /**
+   * Whether the header names a block of columns. A group's only column goes
+   * without, unless another column has the same label.
+   *
+   * @param block - the block
+   */
+  const isNamed = (block: Column<R>[]): boolean => !!block[0].group
+    && (block.length > 1 || visibleColumns.some(
+      (c) => c !== block[0] && c.label === block[0].label
+    ));
+  const hasGroups = visibleBlocks.some(isNamed);
+  // A line down the rows marks where each block starts. The first has the
+  // lead column's edge.
+  const blockStarts = new Set(
+    hasGroups ? visibleBlocks.slice(1).map((b) => b[0].name) : []
+  );
+
+  /**
+   * The visible columns that move together with a column
+   *
+   * @param name - the column's name
+   */
+  const blockOf = (name: string) => visibleBlocks.find(
+    (b) => b.some((c) => c.name === name)
+  ) || [];
+
+  /**
+   * Whether what is dragged can be dropped on a column: a whole group on
+   * any other group, and a column on its own group
+   *
+   * @param name - the column's name
+   */
+  const canDrop = (name: string): boolean => {
+    if (!dragged || name === state.lead) {
+      return false;
     }
+    const within = blockOf(name) === blockOf(dragged.name);
+    return dragged.whole ? !within : within && name !== dragged.name;
+  };
+
+  // The columns the drop lands beside
+  const dropColumns = dragged?.whole
+    ? blockOf(dropTarget)
+    : visibleColumns.filter((c) => c.name === dropTarget);
+
+  /**
+   * The class names that show where the drop would land
+   *
+   * @param block - the columns under the header cell
+   */
+  const dropClass = (block: Column<R>[]): string => {
+    if (dragged && !dragged.whole
+      && blockOf(block[0].name) !== blockOf(dragged.name)) {
+      return ' rt-no-drop';
+    }
+    if (dropColumns.length === 0) {
+      return '';
+    }
+    if (dropAfter) {
+      return block[block.length - 1] === dropColumns[dropColumns.length - 1]
+        ? ' rt-drop rt-drop-after' : '';
+    }
+    return block[0] === dropColumns[0] ? ' rt-drop' : '';
+  };
+
+  /**
+   * The handlers that let a header cell be dragged and dropped on
+   *
+   * @param name - the cell's column, or the first of its group
+   * @param whole - whether dragging the cell moves the whole group
+   */
+  const dragProps = (name: string, whole: boolean) => ({
+    draggable: name !== state.lead,
+    /**
+     * Takes hold of the column or its group
+     *
+     * @param e - the drag
+     */
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.effectAllowed = 'move';
+      setDragged({name, whole});
+    },
+    /**
+     * Shows where the drop would land
+     *
+     * @param e - the drag
+     */
+    onDragOver: (e: React.DragEvent) => {
+      if (!dragged || !canDrop(name)) {
+        return;
+      }
+      e.preventDefault();
+      const block = blockOf(name);
+      const box = e.currentTarget.getBoundingClientRect();
+      setDropTarget(name);
+      // A wide group's far edge can be out of view, so a group dropped on it
+      // takes its place
+      setDropAfter(dragged.whole && block.length > 1
+        ? visibleBlocks.indexOf(blockOf(dragged.name))
+          < visibleBlocks.indexOf(block)
+        : e.clientX > box.left + box.width / 2);
+    },
+    /**
+     * Clears the place shown
+     */
+    onDragLeave: () => setDropTarget(''),
+    /**
+     * Moves what was dragged
+     *
+     * @param e - the drop
+     */
+    onDrop: (e: React.DragEvent) => {
+      if (!dragged || !canDrop(name)) {
+        return;
+      }
+      e.preventDefault();
+      const move = dragged.whole ? moveGroup : moveColumn;
+      const order = move(dragged.name, name, dropAfter);
+      if (order) {
+        props.onColumnMove?.(order);
+      }
+      setDropTarget('');
+      setDragged(null);
+    },
+    /**
+     * Lets go of what was dragged
+     */
+    onDragEnd: () => {
+      setDropTarget('');
+      setDragged(null);
+    },
   });
+
+  /**
+   * Moves a header cell's columns with Alt and an arrow key
+   *
+   * @param e - the key pressed
+   * @param nudge - moves them one place, -1 for left and 1 for right
+   */
+  const nudgeOnKey = (
+    e: React.KeyboardEvent,
+    nudge: (by: number) => string[] | undefined,
+  ) => {
+    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      const order = nudge(e.key === 'ArrowLeft' ? -1 : 1);
+      if (order) {
+        props.onColumnMove?.(order);
+      }
+    }
+  };
 
   /**
    * Renders a record's own actions: one as a button, more as a menu
@@ -869,7 +1016,8 @@ function RecordTable<R>(props: Props<R>) {
               + (column.type === 'yes-no' ? ' rt-center' : '')
               + (column.type === 'id' ? ' rt-mono' : '')
               + (column.name === state.lead ? ' rt-sticky' : '')
-              + (column.name === state.lead ? ' rt-lead-cell' : '')}
+              + (column.name === state.lead ? ' rt-lead-cell' : '')
+              + (blockStarts.has(column.name) ? ' rt-block-start' : '')}
           >
             {column.name === state.lead && hasRecordActions ? (
               <span className="rt-lead">
@@ -893,7 +1041,10 @@ function RecordTable<R>(props: Props<R>) {
     >
       <table
         className="rt-table"
-        style={{width: tableWidth}}
+        style={{
+          'width': tableWidth,
+          '--rt-lead-width': `${widths[state.lead] || 0}px`,
+        } as React.CSSProperties}
         aria-rowcount={empty ? undefined : headerRows + rows.length}
       >
         <colgroup>
@@ -911,16 +1062,36 @@ function RecordTable<R>(props: Props<R>) {
           {hasGroups && (
             <tr className="rt-band-row" aria-rowindex={1}>
               {leadCells > 0 && <th colSpan={leadCells} />}
-              {groupBands.map((band, i) => (
-                <th
-                  key={i}
-                  colSpan={band.span}
-                  className="rt-band"
-                  title={band.label}
-                >
-                  {band.label}
-                </th>
-              ))}
+              <th className="rt-sticky" />
+              {visibleBlocks.map((block) => {
+                const {name, group} = block[0];
+                const named = isNamed(block);
+                return (
+                  <th
+                    key={group ? `group_${group}` : name}
+                    colSpan={block.length}
+                    className={(named ? 'rt-band' : '')
+                      + (blockStarts.has(name) ? ' rt-block-start' : '')
+                      + dropClass(block)}
+                    title={group}
+                    {...(named ? dragProps(name, true) : {})}
+                  >
+                    {named && (
+                      <button
+                        type="button"
+                        className="rt-band-name"
+                        title={group + '\n'
+                          + t('Drag, or Alt and an arrow key, to move.')}
+                        onKeyDown={(e) => nudgeOnKey(
+                          e, (by) => nudgeGroup(name, by)
+                        )}
+                      >
+                        {group}
+                      </button>
+                    )}
+                  </th>
+                );
+              })}
               <th />
             </tr>
           )}
@@ -954,38 +1125,14 @@ function RecordTable<R>(props: Props<R>) {
                   className={(column.type === 'number' ? 'rt-number' : '')
                     + (column.type === 'yes-no' ? ' rt-center' : '')
                     + (column.name === state.lead ? ' rt-sticky' : '')
-                    + (dropTarget === column.name
-                      ? (dropAfter ? ' rt-drop rt-drop-after' : ' rt-drop')
-                      : '')}
+                    + (blockStarts.has(column.name) ? ' rt-block-start' : '')
+                    + dropClass([column])}
                   aria-sort={key
                     ? (key.ascending ? 'ascending' : 'descending')
                     : 'none'}
-                  draggable={column.name !== state.lead}
-                  onDragStart={(e) => {
-                    dragged.current = column.name;
-                    e.dataTransfer.effectAllowed = 'move';
-                  }}
-                  onDragOver={(e) => {
-                    if (column.name === state.lead) {
-                      return;
-                    }
-                    e.preventDefault();
-                    const box = e.currentTarget.getBoundingClientRect();
-                    setDropTarget(column.name);
-                    setDropAfter(e.clientX > box.left + box.width / 2);
-                  }}
-                  onDragLeave={() => setDropTarget('')}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const order = moveColumn(
-                      dragged.current, column.name, dropAfter
-                    );
-                    if (order) {
-                      props.onColumnMove?.(order);
-                    }
-                    setDropTarget('');
-                  }}
-                  onDragEnd={() => setDropTarget('')}
+                  {...dragProps(
+                    column.name, blockOf(column.name).length === 1
+                  )}
                 >
                   <button
                     type="button"
@@ -993,18 +1140,9 @@ function RecordTable<R>(props: Props<R>) {
                     title={t('Click to sort, shift-click to add a sort.'
                       + ' Drag, or Alt and an arrow key, to move.')}
                     onClick={(e) => sortBy(column.name, e.shiftKey)}
-                    onKeyDown={(e) => {
-                      if (e.altKey && (e.key === 'ArrowLeft'
-                        || e.key === 'ArrowRight')) {
-                        e.preventDefault();
-                        const order = nudgeColumn(
-                          column.name, e.key === 'ArrowLeft' ? -1 : 1
-                        );
-                        if (order) {
-                          props.onColumnMove?.(order);
-                        }
-                      }
-                    }}
+                    onKeyDown={(e) => nudgeOnKey(
+                      e, (by) => nudgeColumn(column.name, by)
+                    )}
                   >
                     {column.description
                       ? <Tooltip content={column.description}>

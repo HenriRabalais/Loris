@@ -204,3 +204,24 @@ export function storeViews(name: string, views: SavedView[]) {
     // Views last for the visit only when storage is unavailable.
   }
 }
+
+/**
+ * Splits columns into the blocks that move as one: the columns of a group,
+ * at its first column's place, or a column with no group
+ *
+ * @param columns - the columns, in order
+ * @returns the blocks, in order
+ */
+export function columnBlocks<R>(columns: Column<R>[]): Column<R>[][] {
+  const blocks: Column<R>[][] = [];
+  columns.forEach((column) => {
+    const block = column.group
+      && blocks.find((b) => b[0].group === column.group);
+    if (block) {
+      block.push(column);
+    } else {
+      blocks.push([column]);
+    }
+  });
+  return blocks;
+}

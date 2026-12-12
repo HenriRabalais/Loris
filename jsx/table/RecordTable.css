@@ -776,26 +776,54 @@
 
 .rt-table thead tr.rt-band-row th {
     box-sizing: border-box;
-    max-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     height: 32px;
-    padding: 0 var(--space-xl);
-    border-bottom: 1px solid var(--border-subtle);
-    background: var(--surface-sunken);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
+    padding: 0;
+    border-bottom: none;
+}
+
+.rt-table thead tr.rt-band-row th.rt-band {
+    max-width: 0;
+    overflow: clip; /* hidden would keep the name from sticking */
+    border-bottom: 2px solid var(--primary);
+    background: var(--primary-fill);
     text-align: left;
 }
 
-.rt-table thead tr.rt-band-row th.rt-band:not(:empty) {
-    border-left: 1px solid var(--border);
+/* The group's name stays in view while its columns scroll past */
+.rt-band-name {
+    position: sticky;
+    left: var(--rt-lead-width);
+    box-sizing: border-box;
+    max-width: 100%;
+    height: 30px;
+    padding: 0 var(--space-lg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: none;
+    background: none;
+    color: var(--primary);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: grab;
+}
+
+.rt-band-name:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
 }
 
 .rt-table thead tr.rt-under-band th {
     top: 32px;
+}
+
+.rt-table .rt-block-start {
+    border-left: 1px solid var(--border);
+}
+
+/* Headers a dragged column can't be dropped on */
+.rt-table thead .rt-no-drop > * {
+    opacity: 0.35;
 }
 
 /* A column held in place while the table scrolls sideways. */
