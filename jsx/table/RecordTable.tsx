@@ -93,6 +93,8 @@ export type TableAction = {
   // A count shown in a badge after the label, such as how many items the
   // button's panel holds
   count?: number,
+  // Controls shown in the head of the button's panel, before its close button
+  tools?: ReactNode,
 };
 
 export type RecordAction<R> = {
@@ -1218,6 +1220,8 @@ function RecordTable<R>(props: Props<R>) {
 
   let formContent: ReactNode = null;
   let formTitle = '';
+  let formHeading: ReactNode = null;
+  let formTools: ReactNode = null;
   if (form) {
     /**
      * Closes the form, after it saves or is cancelled
@@ -1227,6 +1231,12 @@ function RecordTable<R>(props: Props<R>) {
       const action = actions.find((a) => a.name === form.action);
       formTitle = action?.title || action?.label || '';
       formContent = action?.renderForm?.(close);
+      formTools = action?.tools;
+      formHeading = <span className="rt-record-heading">
+        {action?.icon && <Icon name={action.icon} />}
+        {formTitle}
+        {!!action?.count && <span className="rt-badge">{action.count}</span>}
+      </span>;
     } else {
       const action = recordActions.find((a) => a.name === form.action);
       const record = records.find((r) => recordKey(r) === form.key);
@@ -1240,7 +1250,8 @@ function RecordTable<R>(props: Props<R>) {
     <SidePanel
       key="form"
       label={formTitle}
-      title={formTitle}
+      title={formHeading || formTitle}
+      tools={formTools}
       size="wide"
       leaving={leaving}
       onLeft={panelLeft}
