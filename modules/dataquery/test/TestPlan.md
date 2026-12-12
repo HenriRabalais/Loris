@@ -23,10 +23,14 @@
    1. Assert that: the field's change applies to that field alone, and the card's change to every chosen field of the card.
    2. Assert that: a visit change shows in the table without running the query again.
    3. Add another field of that card. Assert that: it gets the visits the card's fields share.
-10. Before running the query, drag a column to a new place. Assert that: the fields follow the new order.
+10. Choose several fields from two instruments. Assert that: each instrument's columns are together under its name, and the name stays in view as the table scrolls sideways.
+   1. Drag a column to a new place under the same name. Assert that: it moves there, and it can't be dropped under the other name.
+   2. Drag an instrument's name past the other. Assert that: all of its columns move with it.
+   3. Focus a column or an instrument's name and press `Alt` with the left or right arrow key. Assert that: it moves one place.
 11. After a run, drag a column to a new place and remove a field.
    1. Assert that: the columns follow the new order, and the removed field leaves the table, without running the query again.
    2. Save the query, load it again, and assert that its columns keep the new order.
+   3. Drag a column, then open another saved query. Assert that: its columns are in its own order.
 
 ## Conditions
 
