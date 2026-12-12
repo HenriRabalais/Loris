@@ -2,7 +2,7 @@ import {useState, useMemo, useEffect, useCallback} from 'react';
 import {matchesFilter, Filters} from './filterMatch';
 import {
   displayOf, compareValues, isEmptyFilter, filtersFromURL, filtersToURL,
-  loadViews, storeViews, columnBlocks,
+  loadViews, storeViews, columnBlocks, filterValueOf,
 } from './tableState';
 import type {
   Column, SortKey, ViewState, SavedView, PresetView,
@@ -356,7 +356,7 @@ export function useTableState<R>(
     for (const key of active) {
       const column = byName[key];
       if (!matchesFilter(
-        filters[key], column.value(record), column.filter?.type
+        filters[key], filterValueOf(column, record), column.filter?.type
       )) {
         return false;
       }
@@ -396,7 +396,7 @@ export function useTableState<R>(
       if (!matches(record, others, search)) {
         continue;
       }
-      const value = column.value(record);
+      const value = filterValueOf(column, record);
       if (value === null || value === undefined) {
         continue;
       }

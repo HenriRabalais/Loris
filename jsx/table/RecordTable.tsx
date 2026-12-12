@@ -7,6 +7,10 @@ import Button from 'jsx/Button';
 import {Icon, IconName} from './icons';
 import {Filters} from './filterMatch';
 import {displayOf} from './tableState';
+import {
+  ColumnBars, columnBars, countBars, isCharted,
+} from './columnBars';
+import ColumnChart from './ColumnChart';
 import {useTableState, Row} from './useTableState';
 import {useRowWindow} from './useRowWindow';
 import {useColumnWidths} from './useColumnWidths';
@@ -25,8 +29,15 @@ const CHECK_WIDTH = 40;
 
 // How many blank rows stand in for the records the table waits for
 const BLANK_ROWS = 10;
+// How long the first rows take to fade in, and the pause between one row and
+// the next, in ms
+const ARRIVAL = 900;
+const ARRIVAL_STEP = 25;
 // How long scrolling rests before the columns fit the rows in view, in ms
 const SETTLE_PAUSE = 400;
+// The most cells a table can have with charts over its columns. Counting more
+// holds up the page.
+const CHARTED_CELLS = 2000000;
 
 // An id is an identifier: set in the monospace and never cut short. A
 // yes-no value is drawn by its column's format in a row, and written out in
@@ -50,14 +61,19 @@ export type Column<R, V = unknown> = {
   format?(value: V, record: R): ReactNode,
   type?: ColumnType,
   filter?: ColumnFilter,
+  // What the filter and the chart read when it differs from the value, such
+  // as the values alone when the cell lists them with their visits
+  filterValue?(record: R): unknown,
   hidden?: boolean,
   groupable?: boolean,
   sticky?: boolean,
   group?: string,
   // The column's name in the CSV, its label by default
   exportLabel?: string,
-  // Shows the value as a tag: true for a neutral one, or each value's tone.
-  tag?: boolean | {[value: string]: TagTone},
+  // Shows the value as a tag: true for a neutral one, or each value's tone,
+  // listed or worked out from the value.
+  tag?: boolean | {[value: string]: TagTone}
+    | ((value: string) => TagTone | undefined),
   // The page a value opens, when it has one
   link?(value: V, record: R): string | undefined,
   // Marks values that name other records, with the icon of their kind
@@ -199,6 +215,9 @@ type Props<R> = {
   filtersNote?: string,
   // Whether the saved views show as tabs above the table
   viewTabs?: boolean,
+  // Whether a small chart of its values shows under each column's name. The
+  // user can turn the charts off in the Columns menu.
+  charts?: boolean,
   // The module's own tabs, shown after the saved views
   tabs?: ReactNode,
   // Called with the columns' names in their new order when the user moves
@@ -320,6 +339,76 @@ function RecordTable<R>(props: Props<R>) {
     toggleAll,
     downloadCSV,
   } = state;
+
+  // The charts' bars come from every record. Filtering only counts the
+  // records shown again.
+  const chartsKey = `recordtable.${name}.charts`;
+  const [chartsOn, setChartsOn] = useState(() => {
+    try {
+      return localStorage.getItem(chartsKey) !== 'off';
+    } catch (e) {
+      return true;
+    }
+  });
+  /**
+   * Shows or hides the charts, and keeps the choice in this browser
+   *
+   * @param on - whether the charts show
+   */
+  const showCharts = (on: boolean) => {
+    setChartsOn(on);
+    try {
+      localStorage.setItem(chartsKey, on ? 'on' : 'off');
+    } catch (e) {
+      // The choice lasts for the visit only when storage is unavailable.
+    }
+  };
+  const chartable = records.length * visibleColumns.length <= CHARTED_CELLS;
+  const chartsShown = !!props.charts && chartsOn && chartable;
+  const shownNames = visibleColumns.map((c) => c.name).join('\n');
+  const charts = useMemo(() => {
+    if (!chartsShown || props.loading) {
+      return null;
+    }
+    const result: {[name: string]: {
+      bars: ColumnBars, all: ReturnType<typeof countBars>,
+    }} = {};
+    visibleColumns.filter(isCharted).forEach((column) => {
+      const bars = columnBars(column, records);
+      if (bars) {
+        result[column.name] = {bars, all: countBars(column, bars, records)};
+      }
+    });
+    return result;
+  }, [chartsShown, props.loading, records, columns, shownNames]);
+  const shownBars = useMemo(() => {
+    const result: {[name: string]: ReturnType<typeof countBars>} = {};
+    if (charts && state.filtered !== records) {
+      visibleColumns.filter((c) => charts[c.name]).forEach((column) => {
+        result[column.name] = countBars(
+          column, charts[column.name].bars, state.filtered
+        );
+      });
+    }
+    return result;
+  }, [charts, state.filtered]);
+
+  // The first records to come in fade in from the top
+  const [arriving, setArriving] = useState(false);
+  const hadRecords = useRef(records.length > 0);
+  useLayoutEffect(() => {
+    if (records.length > 0 && !hadRecords.current) {
+      setArriving(true);
+    }
+    hadRecords.current = records.length > 0;
+  }, [records]);
+  useEffect(() => {
+    if (!arriving) {
+      return;
+    }
+    const timer = setTimeout(() => setArriving(false), ARRIVAL);
+    return () => clearTimeout(timer);
+  }, [arriving]);
 
   // Only the rows in view are drawn, a window over the table's rows.
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
@@ -488,9 +577,20 @@ function RecordTable<R>(props: Props<R>) {
       if (values.length === 0) {
         return null;
       }
-      const tones = typeof column.tag === 'object' ? column.tag : {};
+      const {tag} = column;
+      /**
+       * The tone of one of the cell's tags
+       *
+       * @param v - the tag's value
+       */
+      const toneOf = (v: string): TagTone => {
+        if (typeof tag === 'function') {
+          return tag(v) || 'neutral';
+        }
+        return (typeof tag === 'object' && tag[v]) || 'neutral';
+      };
       const each = values.map((v) => (
-        <Tag key={String(v)} tone={tones[String(v)] || 'neutral'}>
+        <Tag key={String(v)} tone={toneOf(String(v))}>
           {labelOf(v)}
         </Tag>
       ));
@@ -632,6 +732,11 @@ function RecordTable<R>(props: Props<R>) {
       onAction={(action) => setForm({action})}
       captureFind={!!props.fill && !props.start}
       bare={!!props.start}
+      charts={props.charts ? {
+        on: chartsOn && chartable,
+        disabled: !chartable,
+        onChange: showCharts,
+      } : undefined}
       selection={selection}
       state={state}
     />
@@ -883,14 +988,44 @@ function RecordTable<R>(props: Props<R>) {
       </div>
     );
   };
+  /**
+   * Renders what shows under a column's name in the charts' row: its chart,
+   * or the number of rows under the first column when it has none
+   *
+   * @param column - the column
+   */
+  const chartCell = (column: Column<R>): ReactNode => {
+    const chart = charts?.[column.name];
+    if (chart) {
+      return <ColumnChart
+        label={column.label}
+        chart={chart.bars}
+        all={chart.all.counts}
+        shown={shownBars[column.name] || chart.all}
+        rows={state.filtered.length}
+        filtered={state.filtered !== records}
+        value={filters[column.name]?.value}
+        onFilter={(value) => state.setFilter(column, value)}
+      />;
+    }
+    const count = state.filtered.length;
+    return column.name === state.lead && !props.loading && (
+      <span className="rt-chart-caption">
+        {count === 1 ? t('1 row') : t('{{count}} rows', {count})}
+      </span>
+    );
+  };
   const empty = rows.length === 0;
   const blank = !!props.waiting && records.length === 0 && !props.loading;
+  // The charts' row keeps its place while the records load
+  const charted = chartsShown && (records.length > 0 || !!props.loading)
+    && visibleColumns.some(isCharted);
   // The last column takes any width the table has to spare.
   const tableWidth = visibleColumns.reduce(
     (sum, column) => sum + (widths[column.name] || 0),
     selectable ? CHECK_WIDTH : 0
   );
-  const headerRows = hasGroups ? 2 : 1;
+  const headerRows = (hasGroups ? 2 : 1) + (charted ? 1 : 0);
   const drawn = rows.slice(view.start, view.end);
 
   // One drawn row is a tab stop: the last one focused, else the open one,
@@ -982,6 +1117,9 @@ function RecordTable<R>(props: Props<R>) {
         data-key={key}
         aria-rowindex={rowIndexAttr}
         tabIndex={tabKey === key ? 0 : -1}
+        style={arriving
+          ? {animationDelay: (index - view.start) * ARRIVAL_STEP + 'ms'}
+          : undefined}
         onFocus={(e) => e.target === e.currentTarget && setFocusKey(key)}
         onClick={(e) => {
           if ((e.target as HTMLElement)
@@ -1052,7 +1190,7 @@ function RecordTable<R>(props: Props<R>) {
       ref={setScrollEl}
     >
       <table
-        className="rt-table"
+        className={'rt-table' + (arriving ? ' rt-arriving' : '')}
         style={{
           'width': tableWidth,
           '--rt-lead-width': `${widths[state.lead] || 0}px`,
@@ -1109,7 +1247,7 @@ function RecordTable<R>(props: Props<R>) {
           )}
           <tr
             className={hasGroups ? 'rt-under-band' : undefined}
-            aria-rowindex={headerRows}
+            aria-rowindex={hasGroups ? 2 : 1}
           >
             {selectable && (
               <th className="rt-check-cell">
@@ -1174,6 +1312,21 @@ function RecordTable<R>(props: Props<R>) {
             })}
             <th className="rt-edge-cell" aria-hidden="true" />
           </tr>
+          {charted && (
+            <tr className="rt-chart-row" aria-rowindex={headerRows}>
+              {selectable && <td />}
+              {visibleColumns.map((column) => (
+                <td
+                  key={column.name}
+                  className={(column.name === state.lead ? 'rt-sticky' : '')
+                    + (blockStarts.has(column.name) ? ' rt-block-start' : '')}
+                >
+                  {chartCell(column)}
+                </td>
+              ))}
+              <td className="rt-edge-cell" aria-hidden="true" />
+            </tr>
+          )}
         </thead>
         <tbody ref={setBodyEl}>
           {props.loading && records.length === 0 && [0, 1, 2, 3, 4].map((i) => (

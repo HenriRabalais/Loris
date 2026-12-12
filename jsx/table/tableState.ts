@@ -30,6 +30,17 @@ export function displayOf<R>(
   return value === null || value === undefined ? '' : String(value);
 }
 
+/**
+ * Returns the value a column's filter and chart read for a record
+ *
+ * @param column - the column
+ * @param record - the record
+ */
+export function filterValueOf<R>(column: Column<R>, record: R): unknown {
+  return column.filterValue
+    ? column.filterValue(record) : column.value(record);
+}
+
 // localeCompare with options creates a new collator on every call, which is
 // slow when sorting thousands of rows.
 const collator = new Intl.Collator(undefined, {numeric: true});

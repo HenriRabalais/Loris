@@ -28,6 +28,12 @@ export function matchesFilter(
     return false;
   }
 
+  // A range keeps a record with several values when one of them is in it
+  if ((type === 'date-range' || type === 'number-range')
+    && Array.isArray(data)) {
+    return data.some((value) => matchesFilter(filter, value, type));
+  }
+
   if (type === 'date-range' &&
     typeof filterData === 'object' &&
     !Array.isArray(filterData)) {
