@@ -1137,7 +1137,7 @@ function ResultsTable(props: {
     const dict = col.dict;
     const isLink = dict !== null && dict.type === 'URI'
       && dict.cardinality !== 'many';
-    // A field shows by its short name, with its instrument's name under it,
+    // A field shows by its short name, with its instrument in the tooltip,
     // and the CSV keeps its full name
     let label = col.label;
     let group = col.group;
