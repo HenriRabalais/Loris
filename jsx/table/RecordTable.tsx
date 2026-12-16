@@ -9,6 +9,7 @@ import {Filters} from './filterMatch';
 import {displayOf} from './tableState';
 import {useTableState, Row} from './useTableState';
 import {useRowWindow} from './useRowWindow';
+import {useColumnWindow} from './useColumnWindow';
 import {useColumnWidths} from './useColumnWidths';
 import FilterDrawer, {FiltersButton} from './FilterDrawer';
 import TableToolbar from './TableToolbar';
@@ -400,6 +401,42 @@ function RecordTable<R>(props: Props<R>) {
   });
   const clipped = fitted.clipped;
 
+  // Of a wide table's columns only those in view are drawn, with a blank cell
+  // standing in for the ones on each side.
+  const across = useColumnWindow(
+    scrollEl, visibleColumns.map((column) => widths[column.name] || 0)
+  );
+  const drawnColumns = visibleColumns.filter(
+    (_, i) => i === 0 || (i >= across.start && i < across.end)
+  );
+  const windowed = drawnColumns.length < visibleColumns.length;
+  /**
+   * Puts the blank cells among a row's drawn cells, after the first column
+   * and at the end
+   *
+   * @param cells - the cells of the drawn columns
+   * @param gap - draws a blank cell, given its React key and its width
+   */
+  const withGaps = (
+    cells: ReactNode[],
+    gap: (key: string, width: number) => ReactNode = (key) => (
+      <td key={key} aria-hidden="true" />
+    ),
+  ): ReactNode[] => [
+    cells[0],
+    across.before > 0 && gap('before', across.before),
+    ...cells.slice(1),
+    across.after > 0 && gap('after', across.after),
+  ];
+  /**
+   * A drawn column's position among all the columns, for assistive
+   * technology, when some are not drawn
+   *
+   * @param i - its position among the drawn columns
+   */
+  const colIndex = (i: number) => windowed
+    ? (i === 0 ? 1 : across.start + i) + (selectable ? 1 : 0) : undefined;
+
   // A shadow and an arrow at the right edge show there are more columns to
   // scroll to.
   const [moreRight, setMoreRight] = useState(false);
@@ -437,23 +474,30 @@ function RecordTable<R>(props: Props<R>) {
     const added = pendingNames.split('\n')
       .filter((n) => n !== '' && !before.includes(n)).pop();
     const index = visibleColumns.findIndex((c) => c.name === added);
-    const head = scrollEl?.querySelectorAll<HTMLElement>(
-      'thead th[data-column]')[index];
-    const lead = scrollEl?.querySelector<HTMLElement>('thead .rt-sticky');
-    if (!scrollEl || !head) {
+    if (!scrollEl || index < 1) {
       return;
     }
+    /**
+     * A column's width
+     *
+     * @param column - the column
+     */
+    const widthOf = (column: Column<R>) => widths[column.name] || 0;
+    const start = visibleColumns.slice(0, index).reduce(
+      (sum, column) => sum + widthOf(column), selectable ? CHECK_WIDTH : 0
+    );
     // A side panel covers the table's right side
     const covered = scrollEl.parentElement?.querySelector<HTMLElement>(
       '.rt-record')?.offsetWidth || 0;
-    const right = head.offsetLeft + head.offsetWidth
+    const right = start + widthOf(visibleColumns[index])
       - (scrollEl.clientWidth - covered);
-    const left = head.offsetLeft - (lead?.offsetWidth || 0);
+    const left = start - widthOf(visibleColumns[0]);
     if (scrollEl.scrollLeft < right || scrollEl.scrollLeft > left) {
-      scrollEl.scrollTo({
-        left: scrollEl.scrollLeft < right ? right : left,
-        behavior: 'smooth',
-      });
+      const to = scrollEl.scrollLeft < right ? right : left;
+      // A column far away is jumped to, as the glide there would take long
+      const near = Math.abs(to - scrollEl.scrollLeft)
+        < 2 * scrollEl.clientWidth;
+      scrollEl.scrollTo({left: to, behavior: near ? 'smooth' : 'auto'});
     }
   }, [pendingNames, scrollEl]);
 
@@ -772,7 +816,8 @@ function RecordTable<R>(props: Props<R>) {
 
 
   const detail = props.renderDetail;
-  const columnCount = visibleColumns.length + (selectable ? 1 : 0) + 1;
+  const columnCount = drawnColumns.length + (across.before > 0 ? 1 : 0)
+    + (across.after > 0 ? 1 : 0) + (selectable ? 1 : 0) + 1;
 
   /**
    * Renders a record's own actions: one as a button, more as a menu
@@ -968,9 +1013,10 @@ function RecordTable<R>(props: Props<R>) {
             </label>
           </td>
         )}
-        {visibleColumns.map((column) => (
+        {withGaps(drawnColumns.map((column, i) => (
           <td
             key={column.name}
+            aria-colindex={colIndex(i)}
             className={(column.type === 'number' ? 'rt-number' : '')
               + (column.type === 'yes-no' ? ' rt-center' : '')
               + (column.pending ? ' rt-pending' : '')
@@ -987,7 +1033,7 @@ function RecordTable<R>(props: Props<R>) {
               </span>
             ) : cellContent(column, record)}
           </td>
-        ))}
+        )))}
         <td className="rt-edge-cell" aria-hidden="true" />
       </tr>
     );
@@ -1006,16 +1052,18 @@ function RecordTable<R>(props: Props<R>) {
         className={'rt-table' + (arriving ? ' rt-arriving' : '')}
         style={{width: tableWidth, minWidth: fillWidth}}
         aria-rowcount={empty ? undefined : 1 + rows.length}
+        aria-colcount={windowed
+          ? visibleColumns.length + (selectable ? 1 : 0) : undefined}
       >
         <colgroup>
           {selectable && <col style={{width: CHECK_WIDTH}} />}
-          {visibleColumns.map((column, i) => (
+          {withGaps(drawnColumns.map((column) => (
             <col
               key={column.name}
-              style={i < visibleColumns.length - 1
+              style={column !== visibleColumns[visibleColumns.length - 1]
                 ? {width: widths[column.name]} : undefined}
             />
-          ))}
+          )), (key, width) => <col key={key} style={{width}} />)}
           <col style={{width: 0}} />
         </colgroup>
         <thead>
@@ -1039,13 +1087,14 @@ function RecordTable<R>(props: Props<R>) {
                 </label>
               </th>
             )}
-            {visibleColumns.map((column) => {
+            {withGaps(drawnColumns.map((column, i) => {
               const position = sort.findIndex((s) => s.name === column.name);
               const key = sort[position];
               return (
                 <th
                   key={column.name}
                   data-column={column.name}
+                  aria-colindex={colIndex(i)}
                   aria-busy={column.pending || undefined}
                   className={(column.type === 'number' ? 'rt-number' : '')
                     + (column.type === 'yes-no' ? ' rt-center' : '')
@@ -1125,7 +1174,7 @@ function RecordTable<R>(props: Props<R>) {
                   </button>
                 </th>
               );
-            })}
+            }))}
             <th className="rt-edge-cell" aria-hidden="true" />
           </tr>
         </thead>
@@ -1138,7 +1187,7 @@ function RecordTable<R>(props: Props<R>) {
           {blank && Array.from({length: BLANK_ROWS}, (_, i) => (
             <tr key={'blank' + i} className="rt-blank" aria-hidden="true">
               {selectable && <td />}
-              {visibleColumns.map((column) => (
+              {withGaps(drawnColumns.map((column) => (
                 <td
                   key={column.name}
                   className={(column.name === state.lead ? 'rt-sticky' : '')
@@ -1146,7 +1195,7 @@ function RecordTable<R>(props: Props<R>) {
                 >
                   <span />
                 </td>
-              ))}
+              )))}
               <td className="rt-edge-cell" />
             </tr>
           ))}

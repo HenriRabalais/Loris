@@ -49,28 +49,28 @@ export function useColumnWidths<R>(
     if (!container) {
       return {widths, clipped};
     }
-    const probe = document.createElement('span');
-    probe.setAttribute('aria-hidden', 'true');
-    probe.style.cssText = 'position:absolute;left:-9999px;top:0;'
-      + 'visibility:hidden;white-space:nowrap;';
-    container.appendChild(probe);
+    // Reading a width makes the browser lay the whole table out again, so
+    // every probe goes in the page before the first one is read.
+    const probes = document.createDocumentFragment();
 
     /**
-     * Measures a piece of content as the table draws it
+     * Adds a hidden element that holds a piece of content as the table
+     * draws it
      *
-     * @param build - fills the probe
+     * @param build - fills the element
      */
-    const measure = (build: (el: HTMLElement) => void): number => {
-      probe.className = '';
-      probe.style.fontWeight = '';
-      probe.style.fontSize = '';
-      probe.replaceChildren();
-      build(probe);
-      return probe.getBoundingClientRect().width;
+    const probe = (build: (el: HTMLElement) => void): HTMLElement => {
+      const el = document.createElement('span');
+      el.setAttribute('aria-hidden', 'true');
+      el.style.cssText = 'position:absolute;left:-9999px;top:0;'
+        + 'visibility:hidden;white-space:nowrap;';
+      build(el);
+      probes.appendChild(el);
+      return el;
     };
 
     const step = Math.max(1, Math.floor(records.length / SAMPLE));
-    columns.forEach((column) => {
+    const fits = columns.map((column) => {
       const options = column.filter?.options;
       const exact = column.type === 'id' || column.type === 'date'
         || column.type === 'number';
@@ -90,6 +90,9 @@ export function useColumnWidths<R>(
         const record = records[i];
         const value = column.value(record);
         const text = displayOf(column, value, record);
+        if (text === '') {
+          continue;
+        }
         if (longest.length < CANDIDATES
           || text.length > longest[longest.length - 1].text.length) {
           if (!longest.some((l) => l.text === text)) {
@@ -99,8 +102,10 @@ export function useColumnWidths<R>(
           }
         }
       }
-      const content = Math.max(0, ...longest.map(({text, value}) => measure(
-        (el) => {
+      const values = longest.map(({text, value}) => ({
+        extra: column.relation
+          ? LINK_EXTRA * (Array.isArray(value) ? value.length : 1) : 0,
+        el: probe((el) => {
           if (column.tag) {
             el.className = 'rt-tags';
             const values = Array.isArray(value) ? value : [value];
@@ -108,7 +113,7 @@ export function useColumnWidths<R>(
               ? values.slice(0, SHOWN_TAGS - 1) : values;
             const labels = Array.isArray(value)
               ? shown.map((v) => options?.[String(v)] ?? String(v))
-              : [text].filter((label) => label !== '');
+              : [text];
             if (shown.length < values.length) {
               labels.push('+' + (values.length - shown.length));
             }
@@ -122,24 +127,33 @@ export function useColumnWidths<R>(
             el.className = column.type === 'id' ? 'rt-mono' : '';
             el.textContent = text;
           }
-        }
-      ) + (column.relation
-        ? LINK_EXTRA * (Array.isArray(value) ? value.length : 1) : 0)
-      )) + (column.link ? LINK_EXTRA : 0)
-        + (column.name === menuBeside ? MENU_EXTRA : 0);
-      const header = measure((el) => {
+        }),
+      }));
+      const header = probe((el) => {
         el.style.fontWeight = '500';
         el.style.fontSize = 'var(--font-size-sm)';
         el.textContent = column.label;
-      }) + HEADER_EXTRA;
+      });
+      return {column, limit, values, header};
+    });
+
+    const added = Array.from(probes.children);
+    container.appendChild(probes);
+    fits.forEach(({column, limit, values, header}) => {
+      const content = Math.max(0, ...values.map(
+        ({el, extra}) => el.getBoundingClientRect().width + extra
+      )) + (column.link ? LINK_EXTRA : 0)
+        + (column.name === menuBeside ? MENU_EXTRA : 0);
       widths[column.name] = Math.ceil(Math.max(
-        MIN_WIDTH, header, Math.min(limit, content + CELL_PADDING)
+        MIN_WIDTH,
+        header.getBoundingClientRect().width + HEADER_EXTRA,
+        Math.min(limit, content + CELL_PADDING)
       ));
       if (content + CELL_PADDING > limit) {
         clipped.add(column.name);
       }
     });
-    probe.remove();
+    added.forEach((el) => el.remove());
     return {widths, clipped};
   }, [records, names, container, menuBeside]);
 }
