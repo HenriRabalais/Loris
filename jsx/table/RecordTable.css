@@ -532,52 +532,23 @@
 
 .rt-sort {
     display: inline-flex;
-    flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    gap: var(--space-sm);
     max-width: 100%;
-    padding: 5px var(--space-sm);
+    min-height: 28px;
+    padding: 0 var(--space-sm);
     border: none;
     border-radius: var(--radius);
     background: none;
     color: var(--text-muted);
     font-size: var(--font-size-sm);
     font-weight: 500;
-    line-height: 18px;
-    text-align: inherit;
     cursor: pointer;
 }
 
-.rt-sort-name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    max-width: 100%;
-}
-
-/* A name too long for its column runs onto a new line */
-.rt-sort-label,
-.rt-sort-group {
-    min-width: 0;
-    overflow-wrap: anywhere;
+/* A column's description wraps, unlike the header it opens from */
+.rt-sort .loris-tooltip {
     white-space: normal;
-}
-
-/* The name of the column's group, under its own */
-.rt-sort-group {
-    color: var(--text-muted);
-    font-weight: 400;
-    line-height: 16px;
-}
-
-/* Names start on one line, however many lines a group's name takes */
-.rt-table thead .rt-grouped th {
-    padding-top: var(--space-xs);
-    padding-bottom: var(--space-xs);
-    vertical-align: top;
-}
-
-.rt-grouped .rt-sort-name {
-    color: var(--text);
 }
 
 .rt-sort:hover,
@@ -590,10 +561,6 @@
 }
 
 .rt-number .rt-sort {
-    align-items: flex-end;
-}
-
-.rt-number .rt-sort-name {
     flex-direction: row-reverse;
 }
 
@@ -641,10 +608,6 @@
 /* The sort arrow hangs past the header's name, so the name alone sits over
    the middle of its column. */
 .rt-center .rt-sort {
-    align-items: center;
-}
-
-.rt-center .rt-sort-name {
     position: relative;
 }
 

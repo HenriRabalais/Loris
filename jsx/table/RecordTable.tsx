@@ -707,8 +707,6 @@ function RecordTable<R>(props: Props<R>) {
   const detail = props.renderDetail;
   const columnCount = visibleColumns.length + (selectable ? 1 : 0) + 1;
 
-  const hasGroups = visibleColumns.some((c) => c.group);
-
   /**
    * Renders a record's own actions: one as a button, more as a menu
    *
@@ -950,7 +948,6 @@ function RecordTable<R>(props: Props<R>) {
         </colgroup>
         <thead>
           <tr
-            className={hasGroups ? 'rt-grouped' : undefined}
             aria-rowindex={1}
           >
             {selectable && (
@@ -1034,22 +1031,21 @@ function RecordTable<R>(props: Props<R>) {
                       }
                     }}
                   >
-                    <span className="rt-sort-name">
-                      {column.description
-                        ? <Tooltip content={column.description}>
-                          <span className="rt-sort-label">{column.label}</span>
-                        </Tooltip>
-                        : <span className="rt-sort-label">{column.label}</span>}
-                      <span className={'rt-sort-icon'
-                        + (key && !key.ascending ? ' rt-sort-down' : '')}>
-                        <Icon name="sort" />
-                      </span>
-                      {key && sort.length > 1 && (
-                        <span className="rt-sort-order">{position + 1}</span>
-                      )}
+                    {column.description || column.group
+                      ? <Tooltip content={<>
+                        {column.group && <strong>{column.group}</strong>}
+                        {column.group && column.description && <br />}
+                        {column.description}
+                      </>}>
+                        <span className="rt-sort-label">{column.label}</span>
+                      </Tooltip>
+                      : <span className="rt-sort-label">{column.label}</span>}
+                    <span className={'rt-sort-icon'
+                      + (key && !key.ascending ? ' rt-sort-down' : '')}>
+                      <Icon name="sort" />
                     </span>
-                    {column.group && (
-                      <span className="rt-sort-group">{column.group}</span>
+                    {key && sort.length > 1 && (
+                      <span className="rt-sort-order">{position + 1}</span>
                     )}
                   </button>
                 </th>

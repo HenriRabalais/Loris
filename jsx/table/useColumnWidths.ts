@@ -17,8 +17,6 @@ const LINK_EXTRA = 32;
 const MENU_EXTRA = 24;
 // The header's sort icon and its gap.
 const HEADER_EXTRA = 44;
-// The most a column widens for its group's name, which wraps
-const GROUP_WIDTH = 200;
 // Enough records to find each column's long values without reading them all.
 const SAMPLE = 5000;
 // How many of a column's longest values are measured.
@@ -27,8 +25,7 @@ const CANDIDATES = 3;
 /**
  * Gives each visible column a width from the records given, the ones in view,
  * so one long value elsewhere in the table does not widen a column for every
- * row. A column is as wide as its label or its widest value, and its
- * group's name wraps under the label. Identifiers,
+ * row. A column is as wide as its label or its widest value. Identifiers,
  * dates and numbers always show in full; lists, option values and free text
  * stop at a bound, past which the cell shows the rest on hover. Values are measured in a hidden
  * element inside the table, so they take the table's own fonts. The columns
@@ -135,19 +132,8 @@ export function useColumnWidths<R>(
         el.style.fontSize = 'var(--font-size-sm)';
         el.textContent = column.label;
       }) + HEADER_EXTRA;
-      const group = column.group || '';
-      const [whole, word] = [
-        group,
-        group.split(' ').reduce((a, b) => b.length > a.length ? b : a),
-      ].map((text) => measure((el) => {
-        el.style.fontSize = 'var(--font-size-sm)';
-        el.textContent = text;
-      }));
-      // Two lines seldom split evenly, so each has some room to spare
-      const grouped = CELL_PADDING
-        + Math.max(word, Math.min(whole * 0.65, GROUP_WIDTH));
-      widths[column.name] = Math.ceil(Math.min(
-        limit, Math.max(MIN_WIDTH, content + CELL_PADDING, header, grouped)
+      widths[column.name] = Math.ceil(Math.max(
+        MIN_WIDTH, header, Math.min(limit, content + CELL_PADDING)
       ));
       if (content + CELL_PADDING > limit) {
         clipped.add(column.name);
