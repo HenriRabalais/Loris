@@ -14,6 +14,8 @@ import type {TableState} from './useTableState';
  * @param props.first - the position of the first record in view
  * @param props.last - the position of the last record in view
  * @param props.onDownload - saves the matching rows as a CSV, when offered
+ * @param props.downloadDisabled - whether the download waits for values that
+ *                                 are still loading
  * @param props.start - shown at the footer's start in place of the download,
  *                      such as the selection and what can be done to it
  */
@@ -23,6 +25,7 @@ function TableFooter<R>(props: {
   first: number,
   last: number,
   onDownload?: () => void,
+  downloadDisabled?: boolean,
   start?: React.ReactNode,
 }) {
   const {t} = useTranslation(['loris']);
@@ -33,7 +36,11 @@ function TableFooter<R>(props: {
         <span className="rt-footer-start">{props.start}</span>
       ) : props.onDownload && (
         <span className="rt-footer-start">
-          <Button display="quiet" onClick={props.onDownload}>
+          <Button
+            display="quiet"
+            disabled={props.downloadDisabled}
+            onClick={props.onDownload}
+          >
             <Icon name="download" /> {t('Download CSV')}
           </Button>
         </span>

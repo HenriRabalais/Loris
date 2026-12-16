@@ -876,6 +876,38 @@
     background: var(--border-subtle);
 }
 
+/* A column whose values are still loading */
+.rt-table thead th.rt-pending {
+    background: var(--state-selected);
+}
+
+.rt-pending-value {
+    display: block;
+    width: 60%;
+    max-width: 120px;
+    height: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--border);
+    opacity: .7;
+    animation: rt-pending 1.2s ease-in-out infinite alternate;
+}
+
+.rt-number .rt-pending-value {
+    margin-left: auto;
+}
+
+@keyframes rt-pending {
+    to {
+        opacity: .3;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rt-pending-value {
+        animation: none;
+    }
+}
+
 /* Blank rows under what the table shows while it waits for records */
 .rt-blank td span {
     display: block;
@@ -1195,6 +1227,17 @@ body:has(.rt-fill) #footer {
 
 .rt-fill .rt-content {
     flex: 1 1 auto;
+}
+
+.rt-scroll {
+    position: relative;
+}
+
+/* Room to scroll the last columns out from under an open panel */
+.rt-panel-room {
+    position: absolute;
+    top: 0;
+    height: 1px;
 }
 
 .rt-content > .rt-scroll {

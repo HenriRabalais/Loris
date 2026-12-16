@@ -58,6 +58,8 @@ export type Column<R, V = unknown> = {
   // alone when the cell lists them with their visits
   filterValue?(record: R): unknown,
   hidden?: boolean,
+  // Whether the column's values are still loading
+  pending?: boolean,
   groupable?: boolean,
   sticky?: boolean,
   group?: string,
@@ -425,6 +427,36 @@ function RecordTable<R>(props: Props<R>) {
     };
   }, [scrollEl]);
 
+  // A column whose values are loading scrolls into view when it is added
+  const pendingNames = visibleColumns.filter((c) => c.pending)
+    .map((c) => c.name).join('\n');
+  const hadPending = useRef('');
+  useEffect(() => {
+    const before = hadPending.current.split('\n');
+    hadPending.current = pendingNames;
+    const added = pendingNames.split('\n')
+      .filter((n) => n !== '' && !before.includes(n)).pop();
+    const index = visibleColumns.findIndex((c) => c.name === added);
+    const head = scrollEl?.querySelectorAll<HTMLElement>(
+      'thead th[data-column]')[index];
+    const lead = scrollEl?.querySelector<HTMLElement>('thead .rt-sticky');
+    if (!scrollEl || !head) {
+      return;
+    }
+    // A side panel covers the table's right side
+    const covered = scrollEl.parentElement?.querySelector<HTMLElement>(
+      '.rt-record')?.offsetWidth || 0;
+    const right = head.offsetLeft + head.offsetWidth
+      - (scrollEl.clientWidth - covered);
+    const left = head.offsetLeft - (lead?.offsetWidth || 0);
+    if (scrollEl.scrollLeft < right || scrollEl.scrollLeft > left) {
+      scrollEl.scrollTo({
+        left: scrollEl.scrollLeft < right ? right : left,
+        behavior: 'smooth',
+      });
+    }
+  }, [pendingNames, scrollEl]);
+
   // A new filter, search, sort or grouping starts again from the top.
   useEffect(() => {
     scrollEl?.scrollTo({top: 0});
@@ -449,6 +481,9 @@ function RecordTable<R>(props: Props<R>) {
     record: R,
     full = false,
   ): ReactNode => {
+    if (column.pending) {
+      return <span className="rt-pending-value" aria-hidden="true" />;
+    }
     const value = column.value(record);
     if (full && column.type === 'yes-no') {
       return displayOf(column, value, record);
@@ -576,6 +611,34 @@ function RecordTable<R>(props: Props<R>) {
       setFiltersOpen(false);
     }
   }, [openKey, form]);
+  // How much of the rows' right side the open panel covers, which the user
+  // can change by its edge. The table scrolls that much further.
+  const [covered, setCovered] = useState(0);
+  let panelKind = '';
+  if (form !== null) {
+    panelKind = 'form';
+  } else if (openKey !== null) {
+    panelKind = 'record';
+  } else if (filtersShown) {
+    panelKind = 'filters';
+  }
+  useLayoutEffect(() => {
+    const panelEl = scrollEl?.parentElement
+      ?.querySelector<HTMLElement>('.rt-record');
+    if (!panelEl) {
+      setCovered(0);
+      return;
+    }
+    /**
+     * Records the panel's width
+     */
+    const measure = () => setCovered(panelEl.offsetWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panelEl);
+    return () => observer.disconnect();
+  }, [scrollEl, panelKind]);
+
   const activeFilters = Object.keys(state.filters)
     .filter((key) => state.byName[key]).length;
   /**
@@ -635,7 +698,11 @@ function RecordTable<R>(props: Props<R>) {
         );
       })}
       {csv !== false && (
-        <Button display="quiet" onClick={() => downloadCSV(selectedRecords)}>
+        <Button
+          display="quiet"
+          disabled={pendingNames !== ''}
+          onClick={() => downloadCSV(selectedRecords)}
+        >
           <Icon name="download" /> {t('Download selected')}
         </Button>
       )}
@@ -906,6 +973,7 @@ function RecordTable<R>(props: Props<R>) {
             key={column.name}
             className={(column.type === 'number' ? 'rt-number' : '')
               + (column.type === 'yes-no' ? ' rt-center' : '')
+              + (column.pending ? ' rt-pending' : '')
               + (column.type === 'id' ? ' rt-mono' : '')
               + (column.name === state.lead ? ' rt-sticky' : '')
               + (column.name === state.lead ? ' rt-lead-cell' : '')}
@@ -925,6 +993,10 @@ function RecordTable<R>(props: Props<R>) {
     );
   };
 
+  // Beside an open form the last column fills the table only up to the form
+  const fillWidth = panelKind === 'form'
+    ? `calc(100% - ${covered}px)` : '100%';
+
   const tableLayout = (
     <div
       className={'rt-scroll' + (moreRight ? ' rt-scroll-more' : '')}
@@ -932,7 +1004,7 @@ function RecordTable<R>(props: Props<R>) {
     >
       <table
         className={'rt-table' + (arriving ? ' rt-arriving' : '')}
-        style={{width: tableWidth}}
+        style={{width: tableWidth, minWidth: fillWidth}}
         aria-rowcount={empty ? undefined : 1 + rows.length}
       >
         <colgroup>
@@ -973,8 +1045,11 @@ function RecordTable<R>(props: Props<R>) {
               return (
                 <th
                   key={column.name}
+                  data-column={column.name}
+                  aria-busy={column.pending || undefined}
                   className={(column.type === 'number' ? 'rt-number' : '')
                     + (column.type === 'yes-no' ? ' rt-center' : '')
+                    + (column.pending ? ' rt-pending' : '')
                     + (column.name === state.lead ? ' rt-sticky' : '')
                     + (dropTarget === column.name
                       ? (dropAfter ? ' rt-drop rt-drop-after' : ' rt-drop')
@@ -1087,6 +1162,12 @@ function RecordTable<R>(props: Props<R>) {
           {spacer(view.after, 'after')}
         </tbody>
       </table>
+      {covered > 0 && (
+        <div
+          className="rt-panel-room"
+          style={{left: `max(${tableWidth}px, ${fillWidth})`, width: covered}}
+        />
+      )}
     </div>
   );
 
@@ -1102,6 +1183,7 @@ function RecordTable<R>(props: Props<R>) {
       last={inView[inView.length - 1] || 0}
       onDownload={csv !== false
         ? () => downloadCSV(state.sorted) : undefined}
+      downloadDisabled={pendingNames !== ''}
     />
   );
 
