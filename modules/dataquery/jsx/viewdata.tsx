@@ -80,6 +80,10 @@ enum EnumDisplayTypes {
 type RunQueryType = {
   loading: boolean,
   data: string[][],
+  // The fields and filters the data was returned for, which stay those of the
+  // last run until the next one finishes
+  fields: APIQueryField[],
+  filters: QueryGroup|null,
   // Rows received so far; data holds them only once the run finishes
   received: number,
   totalcount: number,
@@ -90,15 +94,22 @@ type RunQueryType = {
  * @param {APIQueryField[]} fields - The fields selected
  * @param {QueryGroup} filters - The filters selected
  * @param {function} onRun - Callback to call when the query is run
+ * @param {function} onEnd - Callback to call when the run ends, with whether
+ *                           it returned its rows
  * @returns {RunQueryType} - a description of the status of the loading and the loaded values
  */
 function useRunQuery(
   fields: APIQueryField[],
   filters: QueryGroup,
-  onRun: () => void
+  onRun: () => void,
+  onEnd?: (ok: boolean) => void,
 ): RunQueryType {
   const [expectedResults, setExpectedResults] = useState<number>(0);
-  const [resultData, setResultData] = useState<string[][]>([]);
+  const [result, setResult] = useState<{
+    data: string[][],
+    fields: APIQueryField[],
+    filters: QueryGroup|null,
+  }>({data: [], fields: [], filters: null});
   const [loading, setLoading] = useState<boolean>(false);
   const [received, setReceived] = useState<number>(0);
 
@@ -153,8 +164,9 @@ function useRunQuery(
               return;
             }
             setReceived(resultbuffer.length);
-            setResultData(resultbuffer);
+            setResult({data: resultbuffer, fields, filters});
             setLoading(false);
+            onEnd?.(true);
           },
           'post',
         );
@@ -162,6 +174,9 @@ function useRunQuery(
       }
     ).catch(
       (msg) => {
+        if (!stale) {
+          onEnd?.(false);
+        }
         swal.fire({
           type: 'error',
           text: msg,
@@ -174,15 +189,24 @@ function useRunQuery(
   }, [fields, filters]);
   return {
     loading: loading,
-    data: resultData,
+    ...result,
     received: received,
     totalcount: expectedResults,
   };
 }
 
-type DataOrganizationType = {
+// Rows laid out for the table, with the layout, fields and filters they are for
+type LaidOut = {
     headers: string[],
     data: TableRow[],
+    fields: APIQueryField[],
+    filters: QueryGroup|null,
+    visitOrganization: VisitOrgType,
+}
+
+type DataOrganizationType = {
+    // The last rows laid out, which stay until the next ones are ready
+    laid: LaidOut|null,
     status: 'headers'|'data'|'done'|null,
     progress: number,
     }
@@ -196,7 +220,7 @@ type DataOrganizationType = {
  * @param {FullDictionary} fulldictionary - The full dictionary of all selected modules
  * @param {string} refreshKey - lays the rows out again when it changes, such
  *                              as when the fields' visits change
- * @returns {object} - the headers and data re-organised according to the user's selection
+ * @returns {object} - the last headers and data re-organised according to the user's selection
  */
 function useDataOrganization(
   queryData: RunQueryType,
@@ -206,17 +230,18 @@ function useDataOrganization(
   fulldictionary: FullDictionary,
   refreshKey = '',
 ) : DataOrganizationType {
-  const [tableData, setTableData] = useState<TableRow[]>([]);
+  const [laid, setLaid] = useState<LaidOut|null>(null);
   const [orgStatus, setOrgStatus]
         = useState<'headers'|'data'|'done'|null>(null);
   const [progress, setProgress] = useState<number>(0);
-  const [headers, setHeaders] = useState<string[]>([]);
   const {t} = useTranslation();
 
   useEffect( () => {
     if (queryData.loading == true) {
       return;
     }
+    // Newer rows replace these, and these are dropped if they end later
+    let stale = false;
     setOrgStatus('headers');
     organizeHeaders(fields,
       visitOrganization,
@@ -225,7 +250,9 @@ function useDataOrganization(
       t,
       (i) => setProgress(i),
     ).then( (headers: string[]) => {
-      setHeaders(headers);
+      if (stale) {
+        return;
+      }
       setOrgStatus('data');
 
       organizeData(
@@ -235,25 +262,34 @@ function useDataOrganization(
         fields,
         (i) => setProgress(i),
       ).then((data: TableRow[]) => {
-        setTableData(data);
+        if (stale) {
+          return;
+        }
+        setLaid({
+          headers, data, fields, visitOrganization,
+          filters: queryData.filters,
+        });
         setOrgStatus('done');
       });
     });
+    return () => {
+      stale = true;
+    };
   }, [
     visitOrganization, headerDisplay, queryData.loading, queryData.data,
     refreshKey,
   ]);
   return {
-    'headers': headers,
-    'data': tableData,
-
+    'laid': laid,
     'status': orgStatus,
     'progress': progress,
   };
 }
 
 /**
- * The View Data tab
+ * The View Data tab. While the query runs again with the same filters, the
+ * table displays the rows of the last run, and a column that is loading for
+ * each field they do not have.
  *
  * @param {object} props - React props
  * @param {any} props.t - useTranslation
@@ -262,6 +298,8 @@ function useDataOrganization(
  * @param {object} props.fulldictionary - the data dictionary
  * @param {CategoriesAPIReturn} props.categories - every module and category
  * @param {function} props.onRun - Callback for when the query is run
+ * @param {function} props.onEnd - Callback for when a run ends, with whether
+ *                                 it returned its rows
  * @param {APIQueryField[]} props.queryFields - The fields the query runs on,
  *                                    when the visits shown can differ
  * @param {TableAction[]} props.actions - the record table's own actions
@@ -275,6 +313,7 @@ function ViewData(props: {
     fields: APIQueryField[],
     filters: QueryGroup,
     onRun: () => void
+    onEnd?: (ok: boolean) => void,
     fulldictionary: FullDictionary,
     categories: CategoriesAPIReturn,
     queryFields?: APIQueryField[],
@@ -291,38 +330,52 @@ function ViewData(props: {
   const ranData = useRunQuery(
     props.queryFields || props.fields,
     props.filters,
-    props.onRun
+    props.onRun,
+    props.onEnd,
   );
+  const adding = ranData.loading && ranData.filters === props.filters;
   // The rows hold the query's fields in the order it ran with; the table
   // shows them in the order the fields are in now.
-  const ran = props.queryFields;
-  const order = ran ? props.fields.map((field) => ran.findIndex((r) =>
+  const ran = ranData.fields;
+  /**
+   * Where a field is in the rows
+   *
+   * @param {APIQueryField} field - the field
+   * @returns {number} - its position, or -1 when the rows do not have it
+   */
+  const positionOf = (field: APIQueryField) => ran.findIndex((r) =>
     r.module === field.module && r.category === field.category
-    && r.field === field.field)) : [];
-  const reordered = ran !== undefined
-    && (order.length !== ran.length || order.some((from, to) => from !== to));
+    && r.field === field.field);
+  const ranFields = props.fields.filter((field) => positionOf(field) !== -1);
+  const order = ranFields.map(positionOf);
+  const reordered = order.length !== ran.length
+    || order.some((from, to) => from !== to);
   const orderKey = order.join(',');
-  const data = useMemo(() => reordered && !ranData.loading
+  const data = useMemo(() => reordered
     ? ranData.data.map((row) => order.map((from) => row[from]))
     : ranData.data,
-  [ranData.data, ranData.loading, orderKey]);
-  const queryData = {...ranData, data};
+  [ranData.data, orderKey]);
+  const queryData = {...ranData, data, loading: ranData.loading && !adding};
   const organizedData = useDataOrganization(
     queryData,
     visitOrganization,
     headerDisplay,
-    props.fields,
+    ranFields,
     props.fulldictionary,
-    props.queryFields
-      ? JSON.stringify(props.fields.map((field) => field.visits))
-      : '',
+    JSON.stringify(ranFields.map((field) => field.visits)),
   );
+  // Rows laid out for other filters or another layout are not shown
+  const laid = organizedData.laid !== null
+    && organizedData.laid.filters === props.filters
+    && organizedData.laid.visitOrganization === visitOrganization
+    ? organizedData.laid : null;
   const [showEmptyCandidates, setShowEmptyCandidates]
         = useState<boolean>(false);
 
   // Candidate scoped fields are skipped when looking for data, so the filter
   // can only tell rows apart when some other field is selected.
-  const hasNonCandidateFields = props.fields.some((field) => {
+  const laidFields = laid?.fields || [];
+  const hasNonCandidateFields = laidFields.some((field) => {
     const dict = getDictionary(field, props.fulldictionary);
     return !dict || dict.scope !== 'candidate';
   });
@@ -337,8 +390,8 @@ function ViewData(props: {
     // Cross-sectional mode prepends a 'Visit' column, so field indices are offset by 1
     const offset = visitOrganization === 'crosssection' ? 1 : 0;
 
-    for (let i = 0; i < props.fields.length; i++) {
-      const field = props.fields[i];
+    for (let i = 0; i < laidFields.length; i++) {
+      const field = laidFields[i];
       const dict = getDictionary(field, props.fulldictionary);
 
       if (dict && dict.scope === 'candidate') {
@@ -401,25 +454,27 @@ function ViewData(props: {
     return false;
   };
 
-  const done = !queryData.loading && organizedData.status === 'done';
+  const done = laid !== null;
   // Fetching the rows takes most of the time, so it fills the first 90% of
   // the progress bar and laying them out fills the rest.
-  let progress = 0;
-  if (queryData.loading) {
-    progress = queryData.totalcount
-      ? 90 * queryData.received / queryData.totalcount
+  let progress: number|undefined = undefined;
+  if (ranData.loading) {
+    progress = ranData.totalcount
+      ? Math.min(90, 90 * ranData.received / ranData.totalcount)
       : 0;
-  } else if (organizedData.status === 'headers') {
-    progress = 90;
-  } else if (organizedData.status === 'data' && queryData.data.length) {
-    progress = 90 + 10 * organizedData.progress / queryData.data.length;
+  } else if (!done) {
+    progress = organizedData.status === 'data' && queryData.data.length
+      ? 90 + 10 * organizedData.progress / queryData.data.length
+      : 90;
   }
-  let rows: TableRow[] = [];
-  if (done) {
-    rows = (showEmptyCandidates || !hasNonCandidateFields)
-      ? organizedData.data
-      : organizedData.data.filter(rowHasData);
-  }
+  const rows = useMemo(() => {
+    if (laid === null) {
+      return [];
+    }
+    return showEmptyCandidates || !hasNonCandidateFields
+      ? laid.data
+      : laid.data.filter(rowHasData);
+  }, [laid, showEmptyCandidates, props.fulldictionary]);
   const layouts = {
     inline: t('One row per candidate', {ns: 'dataquery'}),
     crosssection: t('One row per visit', {ns: 'dataquery'}),
@@ -438,15 +493,16 @@ function ViewData(props: {
     tabs={props.tabs}
     onColumnMove={onColumnMove}
     visitOrganization={visitOrganization}
-    headers={done ? organizedData.headers : []}
+    headers={laid?.headers || NO_HEADERS}
     rows={rows}
     fields={props.fields}
+    laidFields={laid?.fields}
     categories={props.categories}
     fulldictionary={props.fulldictionary}
     emptyVisits={false}
     enumDisplay={enumDisplay}
     loading={!done}
-    progress={done ? undefined : progress}
+    progress={progress}
     emptyMessage={hasNonCandidateFields && !showEmptyCandidates
       ? t('No candidates have data in these fields.', {ns: 'dataquery'})
       : t('No candidates match the query.', {ns: 'dataquery'})}
@@ -752,7 +808,12 @@ type ResultColumn = {
   // A session field in the inline layout, one value per visit
   inline?: boolean,
   field?: APIQueryField,
+  // The position of its value in a record's cells, or none while the query
+  // has not returned the field yet
+  cell?: number,
 };
+
+const NO_HEADERS: string[] = [];
 
 // The tones of an instrument's own status fields
 const STATUS_TONES: {[field: string]: {[value: string]: TagTone}} = {
@@ -1038,7 +1099,10 @@ function keyByCandidate(
  * @param {VisitOrgType} props.visitOrganization - the visit layout
  * @param {string[]} props.headers - the headers organizeHeaders made
  * @param {TableRow[]} props.rows - the rows to show
- * @param {APIQueryField[]} props.fields - the selected fields
+ * @param {APIQueryField[]} props.fields - the selected fields, in the order
+ *                                         of their columns
+ * @param {APIQueryField[]} props.laidFields - the fields the rows hold, when
+ *                                    some selected ones are still loading
  * @param {CategoriesAPIReturn} props.categories - every module and category
  * @param {FullDictionary} props.fulldictionary - the data dictionary
  * @param {boolean} props.emptyVisits - whether visits with no data are listed
@@ -1064,6 +1128,7 @@ function ResultsTable(props: {
   headers: string[],
   rows: TableRow[],
   fields: APIQueryField[],
+  laidFields?: APIQueryField[],
   categories: CategoriesAPIReturn,
   fulldictionary: FullDictionary,
   emptyVisits: boolean,
@@ -1080,13 +1145,14 @@ function ResultsTable(props: {
   onColumnMove?: (order: string[]) => void,
 }) {
   const {t} = useTranslation('dataquery');
+  const laidFields = props.laidFields || props.fields;
   const laid = useMemo(() => {
     try {
       return layResults(
         props.visitOrganization,
         props.headers,
         props.rows,
-        props.fields,
+        laidFields,
         props.fulldictionary,
         props.emptyVisits,
         props.enumDisplay,
@@ -1097,34 +1163,45 @@ function ResultsTable(props: {
       return {columns: [], records: []};
     }
   }, [
-    props.visitOrganization, props.headers, props.rows, props.fields,
+    props.visitOrganization, props.headers, props.rows, laidFields,
     props.fulldictionary, props.emptyVisits, props.enumDisplay,
   ]);
   // Until the rows are laid out, the table shows a column per field
   const waiting = laid.columns.length === 0;
-  const {columns, records} = useMemo(() => {
-    const columns: ResultColumn[] = waiting
-      ? props.fields.map((field) => ({
-        id: fieldId(field),
-        label: field.field,
-        dict: getDictionary(field, props.fulldictionary),
-        field,
-      }))
-      : laid.columns;
-    return {
-      columns,
-      records: waiting ? [] : keyByCandidate(laid.records, columns),
-    };
-  }, [laid, waiting, props.fields, props.fulldictionary]);
+  const records = useMemo(
+    () => waiting ? [] : keyByCandidate(laid.records, laid.columns),
+    [laid, waiting]
+  );
+  const columns = useMemo(() => {
+    const laidColumns = laid.columns.map((col, cell) => ({...col, cell}));
+    return [
+      ...laidColumns.filter((col) => !col.field),
+      ...props.fields.flatMap((field): ResultColumn[] => {
+        const id = fieldId(field);
+        if (!waiting && laidFields.some((f) => fieldId(f) === id)) {
+          return laidColumns.filter(
+            (col) => col.field && fieldId(col.field) === id
+          );
+        }
+        return [{
+          id,
+          label: field.field,
+          dict: getDictionary(field, props.fulldictionary),
+          field,
+        }];
+      }),
+    ];
+  }, [laid, waiting, laidFields, props.fields, props.fulldictionary]);
 
   const tableColumns: Column<ResultRecord>[] = useMemo(() => columns.map((
     col, i
   ) => {
+    const cell = col.cell ?? -1;
     let kind = columnKind(col.dict, props.enumDisplay);
     if (col.visit) {
       const options: {[visit: string]: string} = {};
       for (const record of records) {
-        const visit = record.cells[i];
+        const visit = record.cells[cell];
         if (typeof visit === 'string') {
           options[visit] = visit;
         }
@@ -1159,6 +1236,7 @@ function ResultsTable(props: {
       type: kind.type,
       filter: kind.filter,
       sticky: i === 0,
+      pending: !waiting && col.cell === undefined,
       groupable: col.visit,
       /**
        * The record's value in this column
@@ -1166,9 +1244,9 @@ function ResultsTable(props: {
        * @param {ResultRecord} record - the record
        * @returns {any} - the value
        */
-      value: (record: ResultRecord) => record.cells[i] ?? null,
+      value: (record: ResultRecord) => record.cells[cell] ?? null,
       filterValue: col.inline && kind.filter.type !== 'text'
-        ? (record: ResultRecord) => record.listed?.[i] ?? null
+        ? (record: ResultRecord) => record.listed?.[cell] ?? null
         : undefined,
       // A cell that lists its visits puts each one's label before its value
       tag: tones && ((value: string) =>
@@ -1177,7 +1255,7 @@ function ResultsTable(props: {
         ? (value: unknown) => value ? String(value) : undefined
         : undefined,
     };
-  }), [columns, records, props.categories, props.enumDisplay]);
+  }), [columns, records, waiting, props.categories, props.enumDisplay]);
 
   // The record panel and the filters show each instrument's fields together,
   // under the candidate's identifier

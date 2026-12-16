@@ -20,6 +20,8 @@ import {queryComplete, conditionsIn} from './querypanel';
 
 // How many recent queries the start page lists
 const RECENT = 3;
+// How long the fields rest before the query runs for the ones added, in ms
+const ADD_PAUSE = 1000;
 
 type QueryRun = {
   fields: APIQueryField[],
@@ -61,9 +63,27 @@ function among(field: APIQueryField, fields: APIQueryField[]): boolean {
 }
 
 /**
+ * Whether a query is an earlier step of another one: unnamed, with the same
+ * conditions and some of its fields
+ *
+ * @param {FlattenedQuery} q - the query
+ * @param {FlattenedQuery} later - the other one
+ * @returns {boolean} - true if it is
+ */
+function stepOf(q: FlattenedQuery, later: FlattenedQuery): boolean {
+  const [fields, filters] = queryParts(q);
+  const [laterFields, laterFilters] = queryParts(later);
+  return !q.Name
+    && queryKey([], filters) === queryKey([], laterFilters)
+    && fields.every((field) => among(field, laterFields));
+}
+
+/**
  * The data query on one page: the results in the record table, with the
- * field browser in its side panel and the query's actions in its toolbar. A
- * query runs only when the user clicks Run query.
+ * field browser in its side panel and the query's actions in its toolbar. The
+ * query first runs when the user clicks Run query, and a changed condition
+ * waits for Update query. A field added after that gets its column at once,
+ * and the query runs again for its values after a short pause.
  *
  * @param {object} props - React props
  * @param {any} props.t - useTranslation
@@ -79,7 +99,7 @@ function among(field: APIQueryField, fields: APIQueryField[]): boolean {
  * @param {function} props.renderQueries - the saved queries, given what
  *                                         loads one
  * @param {function} props.onSetQuery - sets the fields and filters, as when
- *                                      reverting to the last run
+ *                                      loading a saved query
  * @param {FlattenedQuery[]|null} props.tabs - the saved queries shown as
  *                                             tabs, or null until they load
  * @param {FlattenedQuery[]|null} props.recent - the user's recent runs, or
@@ -107,36 +127,49 @@ function QueryWorkspace(props: {
 }) {
   const {t} = useTranslation('dataquery');
   const [run, setRun] = useState<QueryRun | null>(null);
+  const [status, setStatus] = useState<'running'|'ended'|'failed'>('ended');
 
   const current = useMemo(
     () => queryKey(props.fields, props.filters),
     [props.fields, props.filters]
   );
-  // Adding a field or changing a condition needs the query to run again;
-  // removing or moving a field does not.
   const changed = run !== null
-    && (queryKey([], run.filters) !== queryKey([], props.filters)
-      || props.fields.some((field) => !among(field, run.fields)));
+    && queryKey([], run.filters) !== queryKey([], props.filters);
+  const added = run !== null
+    && props.fields.some((field) => !among(field, run.fields));
   const conditions = conditionsIn(props.filters);
   // The page opens with only the candidate's identifier chosen
   const untouched = run === null && conditions === 0
     && props.fields.every((field) => field.field === 'PSCID'
       && field.category === 'Identifiers');
   const canRun = props.fields.length > 0 && queryComplete(props.filters)
-    && (run === null || changed) && !untouched;
-
-  // The selected fields the last run returned, in their current order and
-  // with their current visits
-  const shownFields = useMemo(() => run === null ? [] : props.fields.filter(
-    (field) => among(field, run.fields)
-  ), [run, props.fields]);
+    && (run === null || changed || status === 'failed') && !untouched;
 
   /**
-   * Runs the query as it stands
+   * Runs the query as it stands. The table keeps its rows while the same
+   * filters run again, as after a run that failed.
    *
    * @returns {void}
    */
-  const runQuery = () => runOf(props.fields, props.filters);
+  const runQuery = () => {
+    if (run !== null && !changed) {
+      runAgain(run);
+    } else {
+      runOf(props.fields, props.filters);
+    }
+  };
+
+  /**
+   * Runs the last query again with the fields selected now. The same filters
+   * object tells ViewData to keep its rows.
+   *
+   * @param {QueryRun} last - the last run
+   * @returns {void}
+   */
+  const runAgain = (last: QueryRun) => {
+    setStatus('running');
+    setRun({fields: [...props.fields], filters: last.filters});
+  };
 
   /**
    * Runs a query
@@ -145,13 +178,26 @@ function QueryWorkspace(props: {
    * @param {QueryGroup} filters - its conditions
    * @returns {void}
    */
-  const runOf = (fields: APIQueryField[], filters: QueryGroup) => setRun({
-    fields: fields.map((field) => ({
-      ...field,
-      visits: field.visits ? [...field.visits] : field.visits,
-    })),
-    filters: filters.clone(),
-  });
+  const runOf = (fields: APIQueryField[], filters: QueryGroup) => {
+    setStatus('running');
+    setRun({
+      fields: fields.map((field) => ({
+        ...field,
+        visits: field.visits ? [...field.visits] : field.visits,
+      })),
+      filters: filters.clone(),
+    });
+  };
+
+  // Each run is stored on the server, so the added fields share one run, and
+  // it starts once the last one has ended.
+  useEffect(() => {
+    if (run === null || !added || status !== 'ended') {
+      return;
+    }
+    const timer = setTimeout(() => runAgain(run), ADD_PAUSE);
+    return () => clearTimeout(timer);
+  }, [run, added, status, props.fields]);
 
   const runLabel = run === null
     ? t('Run query', {ns: 'dataquery'})
@@ -250,6 +296,7 @@ function QueryWorkspace(props: {
 
   // The last queries run that have no tab
   const recent = props.recent && props.tabs && eachOnce(props.recent)
+    .filter((q, i, all) => !all.slice(0, i).some((later) => stepOf(q, later)))
     .filter((q) => !props.tabs?.some((tab) => tab.QueryID === q.QueryID))
     .slice(0, RECENT);
 
@@ -322,12 +369,10 @@ function QueryWorkspace(props: {
       show: changed,
       place: 'title',
       /**
-       * Puts back the fields and filters of the last run
+       * Puts back the filters of the last run
        */
       onClick: () => run !== null && props.onSetQuery(
-        run.fields.map((field) => ({...field})),
-        run.filters.clone()
-      ),
+        props.fields, run.filters.clone()),
     },
     {
       name: 'run',
@@ -375,16 +420,14 @@ function QueryWorkspace(props: {
         t={props.t}
         actions={actions}
         tabs={tabs}
-        fields={shownFields}
+        fields={props.fields}
         queryFields={run.fields}
         filters={run.filters}
         categories={props.categories}
         fulldictionary={props.fulldictionary}
         onRun={props.onRun}
-        onReorder={(shown) => props.onSetQuery([
-          ...shown,
-          ...props.fields.filter((field) => !among(field, shown)),
-        ], props.filters)}
+        onEnd={(ok) => setStatus(ok ? 'ended' : 'failed')}
+        onReorder={(fields) => props.onSetQuery(fields, props.filters)}
       />}
   </div>;
 }

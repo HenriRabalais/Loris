@@ -3,7 +3,7 @@
 ## Page
 
 1. Ensure the module loads only for a user that has the `dataquery_view` permission. They must also have access to the dictionary module.
-2. Assert that: the page opens with `Choose fields` and up to three of your recent queries, with no breadcrumbs and no table. A query that shows as a tab is not listed.
+2. Assert that: the page opens with `Choose fields` and up to three of your recent queries, with no breadcrumbs and no table. A query that shows as a tab is not listed, nor is an unnamed one with the same conditions and only some of the fields of a later one.
    1. Click one of the recent queries. Assert that: it is loaded and runs.
    2. Reload the page and click `All saved queries`. Assert that: the `Saved queries` panel opens.
    3. Open the page as a user who has run no query. Assert that: only `Choose fields` shows.
@@ -35,6 +35,10 @@
    1. Assert that: the columns follow the new order, and the removed field leaves the table, without running the query again.
    2. Save the query, load it again, and assert that its columns keep the new order.
    3. Drag a column, then open another saved query. Assert that: its columns are in its own order.
+12. After a run, add three fields one after the other. Assert that: the rows stay, each field's column shows at once as loading and scrolls into view, and the three fill in together about a second after the last one, from one run.
+   1. Assert that: `Update query` is not shown, and `Download CSV` is disabled until the values are in.
+   2. Add a field while another one is loading. Assert that: it fills in after the first one.
+   3. Change a condition, then add a field. Assert that: the field fills in for the rows shown, and the condition waits for `Update query`.
 
 ## Conditions
 
@@ -64,9 +68,9 @@
 4. Open `Filters` and set `At least` and `At most` on a numeric field. Assert that: only rows with a value in that range remain, also in `One row per candidate` when a cell lists several visits.
 5. Assert that: `Candidates with no data`, at the foot of the `Table settings` menu, is disabled when only candidate fields such as `PSCID` are selected.
    1. Select `t1_file` (Image Acquisitions), run the query and turn off `Candidates with no data`. Assert that: only candidates with a t1 file remain.
-6. Change a field or a condition after a run.
+6. Change a condition after a run.
    1. Assert that: `Update query` and `Revert` appear.
-   2. Assert that: `Revert` puts back the fields and conditions of the last run.
+   2. Assert that: `Revert` puts back the conditions of the last run.
    3. Assert that: `Update query` runs the changed query.
 7. Assert that: the `Download CSV` button triggers the file download with the rows shown in the table.
 8. Select the `Data availability` fields of `Imaging Browser` and run the query.
