@@ -684,114 +684,51 @@ function organizeData(
   }
 }
 
-type LongitudinalExpansion = {
-    value: string|null,
-    dictionary: FieldDictionary
-}
 /**
- * Takes a longitudinal cell with n visits and convert it to
- * n cells to be displayed in the longitudinal display, for either
- * CSV or display.
+ * The sessions in a session scoped cell that are among a field's visits, in
+ * the order of the visits. A candidate has few of a study's visits, so this
+ * reads the cell's own sessions rather than looking for every visit.
  *
- * @param {string|null} value - The raw cell value
- * @param {number} fieldNo - the raw index of the field
- * @param {array} fields - The fields selected
- * @param {array} dict - The full dictionary
- * @returns {(LongitudinalExpansion)|null} - Expanded array of cells mapped
- *     to display value. Null in an array of LongitudinalExpansion[] implies
- *     the cell has no data. null being returned directly implies that
- *     there are no table cells to be added based on this data.
+ * @param {string|null} cell - the cell as the API returned it
+ * @param {Map<string, number>} places - each visit's place in the field's
+ *                                       list of visits
+ * @returns {object[]} - the sessions, each with the place of its visit
  */
-function expandLongitudinalCells(
-  value: string|null,
-  fieldNo: number,
-  fields: APIQueryField[],
-  dict: FullDictionary
-): LongitudinalExpansion[]|null {
-  // We added num fields * num visits headers, but
-  // resultData only has numFields rows. For each row
-  // we add multiple table cells for the number of visits
-  // for that fieldNo. ie. we treat cellPos as fieldNo.
-  // This means we need to bail once we've passed the
-  // number of fields we have in resultData.
-  if (fieldNo >= fields.length) {
-    return null;
+function sessionsIn(
+  cell: string|null,
+  places: Map<string, number>,
+): {place: number, session: SessionRowCell}[] {
+  let sessions: {[id: string]: SessionRowCell} = {};
+  try {
+    sessions = cell ? JSON.parse(cell) : {};
+  } catch (e) {
+    return [];
   }
-  // if candidate -- return directly
-  // if session -- get visits from query def, put in <divs>
-  const fieldobj = fields[fieldNo];
-  const fielddict = getDictionary(fieldobj, dict);
-  if (fielddict === null) {
-    return null;
+  const found: {place: number, session: SessionRowCell}[] = [];
+  for (const session of Object.values(sessions)) {
+    const place = places.get(session.VisitLabel);
+    if (place !== undefined && !found.some((f) => f.place === place)) {
+      found.push({place, session});
+    }
   }
-  switch (fielddict.scope) {
-  case 'candidate':
-    if (fielddict.cardinality == 'many') {
-      throw new Error('Candidate cardinality many not implemented');
-    }
-    return [{value: value, dictionary: fielddict}];
-  case 'session':
-    let displayedVisits: string[];
-    if (fieldobj.visits) {
-      displayedVisits = fieldobj.visits;
-    } else {
-      // All visits
-      if (fielddict.visits) {
-        displayedVisits = fielddict.visits;
-      } else {
-        displayedVisits = [];
-      }
-    }
-    if (!displayedVisits) {
-      displayedVisits = [];
-    }
-    let celldata: {[sessionid: string]: SessionRowCell};
-    try {
-      celldata = JSON.parse(value || '{}');
-    } catch (e) {
-      // This can sometimes happen when we go between Cross-Sectional
-      // and Longitudinal and the data is in an inconsistent state
-      // between renders, so instead of throwing an error (which crashes
-      // the whole app), we just log to the console and return null.
-      console.error('Internal error parsing: "' + value + '"');
-      return null;
-    }
-    const values = displayedVisits.map((visit): LongitudinalExpansion => {
-      if (!value) {
-        return {value: null, dictionary: fielddict};
-      }
-      for (const session in celldata) {
-        if (celldata[session].VisitLabel == visit) {
-          const thissession: SessionRowCell = celldata[session];
-          switch (fielddict.cardinality) {
-          case 'many':
-            if (thissession.values === undefined) {
-              return {value: null, dictionary: fielddict};
-            }
-            return {
-              value: joinManyValues(thissession.values, fielddict),
-              dictionary: fielddict,
-            };
-          default:
-            if (thissession.value !== undefined) {
-              return {
-                value: thissession.value,
-                dictionary: fielddict,
-              };
-            }
-            throw new Error('Value was undefined');
-          }
-        }
-      }
-      return {value: null, dictionary: fielddict};
-    });
-    return values;
-  }
+  return found.sort((a, b) => a.place - b.place);
+}
+
+/**
+ * Each visit's place in a list of visits
+ *
+ * @param {string[]} visits - the visits
+ * @returns {Map<string, number>} - the places
+ */
+function placesOf(visits: string[]): Map<string, number> {
+  return new Map(visits.map((visit, i) => [visit, i]));
 }
 
 type ResultRecord = {
   key: string|number,
-  cells: unknown[],
+  // The values by column, without those that have none when the visits are
+  // columns
+  cells: {[column: number]: unknown},
   // For a cell that lists its visits, the values without the visits' labels
   listed?: {[column: number]: unknown[]},
 };
@@ -972,8 +909,12 @@ function layResults(
 
   if (org === 'longitudinal') {
     const columns: ResultColumn[] = [];
+    // Where each field's columns start, and the places of its visits
+    const starts: number[] = [];
+    const places = fields.map((field) => placesOf(field.visits || []));
     let h = 0;
     for (const field of fields) {
+      starts.push(columns.length);
       const dict = getDictionary(field, fulldict);
       if (dict === null) {
         h++;
@@ -994,17 +935,28 @@ function layResults(
         });
       }
     }
-    const records = rows.map((row, key) => ({
-      key,
-      cells: fields.flatMap((field, n) => {
-        const dict = getDictionary(field, fulldict);
-        if (dict === null || (dict.scope === 'session' && !field.visits)) {
-          return [];
+    const dicts = fields.map((field) => getDictionary(field, fulldict));
+    const records = rows.map((row, key) => {
+      const cells: {[column: number]: unknown} = {};
+      dicts.forEach((dict, n) => {
+        if (dict === null) {
+          return;
         }
-        const cells = expandLongitudinalCells(row[n], n, fields, fulldict);
-        return (cells || []).map((c) => plain(c.value));
-      }),
-    }));
+        if (dict.scope === 'candidate') {
+          cells[starts[n]] = plain(row[n]);
+          return;
+        }
+        for (const {place, session} of sessionsIn(row[n], places[n])) {
+          const value = dict.cardinality === 'many'
+            ? session.values && joinManyValues(session.values, dict)
+            : session.value;
+          if (value !== undefined && value !== null && value !== '') {
+            cells[starts[n] + place] = cellValue(value);
+          }
+        }
+      });
+      return {key, cells};
+    });
     return {columns, records};
   }
 
@@ -1019,6 +971,10 @@ function layResults(
       field,
     };
   });
+  const visitsOf = fields.map(
+    (field, n) => field.visits || columns[n].dict?.visits || []
+  );
+  const places = visitsOf.map(placesOf);
   const records = rows.map((row, key) => {
     const values: {[column: number]: unknown[]} = {};
     const cells = row.map((cell, n) => {
@@ -1026,38 +982,28 @@ function layResults(
       if (!dict || dict.scope !== 'session') {
         return plain(cell);
       }
-      const visits = fields[n].visits || dict.visits || [];
-      let sessions: {[id: string]: SessionRowCell} = {};
-      try {
-        sessions = cell ? JSON.parse(cell) : {};
-      } catch (e) {
-        return null;
-      }
-      const listed: string[] = [];
+      const shown = new Map<number, string>();
       values[n] = [];
-      for (const visit of visits) {
-        const session = Object.values(sessions).find(
-          (s) => s.VisitLabel === visit
-        );
-        let shown: string|null = null;
-        if (session && dict.cardinality === 'many' && session.values) {
-          shown = joinManyValues(session.values, dict);
+      for (const {place, session} of sessionsIn(cell, places[n])) {
+        if (dict.cardinality === 'many' && session.values) {
+          shown.set(place, joinManyValues(session.values, dict));
           values[n].push(...Object.values(session.values));
-        } else if (session && session.value !== undefined
-            && session.value !== null && session.value !== '') {
-          shown = optionDisplay(cellValue(session.value), dict, enumDisplay);
-          values[n].push(cellValue(session.value));
-        }
-        // A field with one visit shows its value alone, so the CSV holds
-        // the value
-        if (visits.length === 1) {
-          return shown;
-        }
-        if (shown !== null || emptyVisits) {
-          listed.push(visit + ': ' + (shown ?? '–'));
+        } else if (session.value !== undefined && session.value !== null
+            && session.value !== '') {
+          const value = cellValue(session.value);
+          shown.set(place, optionDisplay(value, dict, enumDisplay));
+          values[n].push(value);
         }
       }
-      return listed;
+      const visits = visitsOf[n];
+      // A field with one visit shows its value alone, so the CSV holds
+      // the value
+      if (visits.length === 1) {
+        return shown.get(0) ?? null;
+      }
+      return emptyVisits
+        ? visits.map((visit, i) => visit + ': ' + (shown.get(i) ?? '–'))
+        : Array.from(shown, ([i, text]) => visits[i] + ': ' + text);
     });
     return {key, cells, listed: values};
   });

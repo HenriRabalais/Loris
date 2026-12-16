@@ -63,7 +63,7 @@
 ## Results
 
 1. Run a query with `PSCID` and a session field. Assert that: a progress bar is shown until the rows are loaded.
-2. In `Table settings`, change `One row per candidate` to `One row per visit`, then to `Visits as columns`. Assert that: the table changes at once and keeps its sort.
+2. In `Table settings`, change `One row per candidate` to `One row per visit`, then to `Visits as columns`. Assert that: the table changes at once and keeps its sort. Repeat with `Project` and `CurrentStage` for every visit, then scroll `Visits as columns` in both directions. Assert that: the table keeps up, and each value stays under its own header.
 3. Hover over a column header. Assert that: the description of the field is shown. Open a row and assert that the labels in the record panel show the same descriptions.
 4. Open `Filters` and set `At least` and `At most` on a numeric field. Assert that: only rows with a value in that range remain, also in `One row per candidate` when a cell lists several visits.
 5. Assert that: `Candidates with no data`, at the foot of the `Table settings` menu, is disabled when only candidate fields such as `PSCID` are selected.
