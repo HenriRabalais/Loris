@@ -156,6 +156,7 @@ function FieldBrowser(props: {
 
   const modules = Object.keys(props.categories.modules);
   const loaded = modules.filter((m) => props.fulldictionary[m]).length;
+  const loadedAll = loaded >= modules.length;
 
   const everyField = useDictionaryFields(
     props.categories,
@@ -470,6 +471,8 @@ function FieldBrowser(props: {
     }
   });
 
+  const counted = needle !== '' && (loadedAll || matches.length > 0);
+
   return <div className="dq-fb rt-panel-cards">
     <div className="dq-fb-find">
       <div className="dq-fb-search">
@@ -532,7 +535,7 @@ function FieldBrowser(props: {
           {t('Apply to chosen fields', {ns: 'dataquery'})}
         </Button>}
       </div>
-      {needle !== '' && <div className="dq-fb-tools">
+      {counted && <div className="dq-fb-tools">
         <span className="dq-fb-note">
           {matches.length === 1
             ? t('1 field', {ns: 'dataquery'})
@@ -550,14 +553,14 @@ function FieldBrowser(props: {
           </Button>}
         </span>
       </div>}
-      {loaded < modules.length && <p className="dq-fb-note" aria-live="polite">
+      {!loadedAll && <p className="dq-fb-note" aria-live="polite">
         {t('Loading fields: {{loaded}} of {{total}} modules', {
           ns: 'dataquery', loaded, total: modules.length,
         })}
       </p>}
     </div>
     {cards}
-    {(narrowing || shownCards.length > 0) && cards.length === 0
+    {loadedAll && (narrowing || shownCards.length > 0) && cards.length === 0
       && <p className="rt-panel-note">
         {onlyChosen && needle === ''
           ? t('No fields yet.', {ns: 'dataquery'})
