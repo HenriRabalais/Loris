@@ -185,7 +185,9 @@ export function filtersToURL(
     }
   });
   const query = params.toString();
-  history.replaceState({}, '', query ? `?${query}` : location.pathname);
+  history.replaceState(
+    {}, '', (query ? `?${query}` : location.pathname) + location.hash
+  );
 }
 
 /**
