@@ -118,10 +118,7 @@ export function useDictionaryFields(
 /**
  * The field browser in the results table's side panel: one card for each
  * category, such as an instrument, that opens to list its fields with a
- * checkbox each. A search or the chosen-only switch narrows every card at
- * once. Each chosen visit field has its own visits, and a card can set the
- * visits of all its chosen fields together. New fields can be limited to
- * chosen visits for the whole panel.
+ * checkbox each.
  *
  * @param {object} props - React props
  * @param {CategoriesAPIReturn} props.categories - every module and category

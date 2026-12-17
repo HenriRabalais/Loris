@@ -1,5 +1,5 @@
 /* The field browser in the results table's side panel */
-/* The panel fills the height, so its footer stays at the bottom */
+/* Footer at the bottom */
 .rt-record-form:has(> .dq-fb) {
     display: flex;
     flex: 1 0 auto;

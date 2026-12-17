@@ -130,8 +130,7 @@ function describeQuery(q: FlattenedQuery, t: any) {
 /**
  * The saved queries in the results table's side panel: the ones run
  * recently, starred, shared, and pinned for the study. The server keeps each
- * query once; a name, a star or a share belongs to that stored query, so the
- * query on the page is saved by naming it.
+ * query once. Naming the query saves it.
  *
  * @param {object} props - React props
  * @param {object} props.queries - the queries

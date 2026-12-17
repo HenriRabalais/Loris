@@ -462,8 +462,8 @@ function ViewData(props: {
   };
 
   const done = laid !== null;
-  // Fetching the rows takes most of the time, so it fills the first 90% of
-  // the progress bar and laying them out fills the rest.
+  // Fetching fills the first 90% of the progress bar, and laying out the rows
+  // the rest.
   let progress: number|undefined = undefined;
   if (ranData.loading) {
     progress = ranData.totalcount
@@ -698,8 +698,8 @@ function organizeData(
 
 /**
  * The sessions in a session scoped cell that are among a field's visits, in
- * the order of the visits. A candidate has few of a study's visits, so this
- * reads the cell's own sessions rather than looking for every visit.
+ * the order of the visits. A candidate has few of the study's visits, so only
+ * the cell's own sessions are read.
  *
  * @param {string|null} cell - the cell as the API returned it
  * @param {Map<string, number>} places - each visit's place in the field's

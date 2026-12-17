@@ -321,7 +321,7 @@ function QueryPanel(props: {
   const categoryName = (module: string, category: string): string =>
     props.categories.categories[module]?.[category] || category;
 
-  // The count follows the conditions, once they stop changing
+  // Recount once the conditions stop changing
   useEffect(() => {
     setCount(null);
     if (props.fields.length === 0 || !complete) {
@@ -700,7 +700,7 @@ function QueryPanel(props: {
         </Button>
         {!inner && <Button display="quiet"
           onClick={() => {
-            // A new group opens with its search, so it never sits empty
+            // Open a new group's field search
             edit((root) => root.addGroup());
             setSearch('');
             setOpened(null);

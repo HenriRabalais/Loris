@@ -1,4 +1,4 @@
-/* Field names are long, so their labels take more of the record panel */
+/* Wider labels in the record panel */
 .dq-workspace .rt-record-fields {
     --field-list-label-width: min(60%, 16em);
 }

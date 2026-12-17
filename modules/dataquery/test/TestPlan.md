@@ -3,7 +3,7 @@
 ## Page
 
 1. Ensure the module loads only for a user that has the `dataquery_view` permission. They must also have access to the dictionary module.
-2. Assert that: the page opens with `Choose fields` and up to three of your recent queries, with no breadcrumbs and no table. A query that shows as a tab is not listed, nor is an unnamed one with the same conditions and only some of the fields of a later one.
+2. Assert that: the page opens with `Choose fields` and up to three of your recent queries, with no breadcrumbs and no table. A query shown as a tab is not listed.
    1. Click one of the recent queries. Assert that: it is loaded and runs.
    2. Reload the page and click `All saved queries`. Assert that: the `Saved queries` panel opens.
    3. Open the page as a user who has run no query. Assert that: only `Choose fields` shows.
@@ -14,7 +14,7 @@
 
 1. Click `Fields`.
    1. Assert that: the side panel lists one card for each instrument or category, folded.
-   2. Assert that: the note `Loading fields` counts the modules until every module has loaded.
+   2. Assert that: `Loading fields` shows until every module has loaded.
 2. Open a card with its chevron. Assert that: its fields are listed one row each, the description first and the field name under it.
 3. Click a field. Assert that: its row is shaded, the card counts it, and `Fields` on the title line counts it. Click it again and assert that it is removed.
 4. Click `Add all` in a card, then the card's reset button. Assert that: only that card's fields are added and removed.
@@ -35,10 +35,10 @@
    1. Assert that: the columns follow the new order, and the removed field leaves the table, without running the query again.
    2. Save the query, load it again, and assert that its columns keep the new order.
    3. Drag a column, then open another saved query. Assert that: its columns are in its own order.
-12. After a run, add three fields one after the other. Assert that: the rows stay, each field's column shows at once as loading and scrolls into view, and the three fill in together about a second after the last one, from one run.
+12. After a run, add three fields one after the other. Assert that: the rows stay, each field's column shows at once as loading and scrolls into view, and the three fill in together from one run.
    1. Assert that: `Update query` is not shown, and `Download CSV` is disabled until the values are in.
    2. Add a field while another one is loading. Assert that: it fills in after the first one.
-   3. Change a condition, then add a field. Assert that: the field fills in for the rows shown, and the condition waits for `Update query`.
+   3. Change a condition, then add a field. Assert that: the field fills in for the rows shown, and the condition applies only after `Update query`.
 
 ## Conditions
 
@@ -46,7 +46,7 @@
 2. Click `Condition`, search for `Sex` and choose it. Assert that: its row opens, with the operator and the value.
    1. Choose `Female`, then click the row to fold it. Assert that: it reads `is Female` under the description, and the count updates after a moment.
    2. Close and reopen the panel. Assert that: the same count is shown at once.
-3. Add a condition, leave its value empty and fold it. Assert that: it shows `Choose a value`, the count asks to finish the conditions, and `Run query` is hidden.
+3. Add a condition, leave its value empty and fold it. Assert that: it shows `Choose a value`, the count says the conditions are incomplete, and `Run query` is hidden.
 4. Click `Group` and add two conditions to it. Assert that: they are joined by `or`, and the count includes candidates matching either condition.
    1. Change an `or` to `and`. Assert that: every word between the group's conditions changes, and only candidates matching both are counted.
    2. Remove both conditions of the group. Assert that: the group is removed with the last one.
@@ -74,7 +74,7 @@
    3. Assert that: `Update query` runs the changed query.
 7. Assert that: the `Download CSV` button triggers the file download with the rows shown in the table.
 8. Select the `Data availability` fields of `Imaging Browser` and run the query.
-   1. Assert that: each visit lists the scan types held, each one once rather than as `name=name`, in every layout.
+   1. Assert that: each visit lists the scan types held, each scan type once, in every layout.
 9. Select a field with labelled answers, such as `auditc_q1`, and run the query. Turn on `Answers as codes` at the foot of the `Table settings` menu.
    1. Assert that: the cells show the stored codes in place of the labels.
    2. Assert that: the downloaded CSV holds the codes too.

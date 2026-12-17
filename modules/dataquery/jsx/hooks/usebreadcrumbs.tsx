@@ -1,7 +1,7 @@
 import {useEffect} from 'react';
 
 /**
- * Hide the breadcrumbs, since the data query is a single page
+ * Hide the breadcrumbs
  */
 function useBreadcrumbs() {
   useEffect(() => {

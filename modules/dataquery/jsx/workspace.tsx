@@ -160,8 +160,8 @@ function QueryWorkspace(props: {
   };
 
   /**
-   * Runs the last query again with the fields selected now. The same filters
-   * object tells ViewData to keep its rows.
+   * Runs the last query again with the fields selected now. ViewData keeps its
+   * rows when it gets the same filters object.
    *
    * @param {QueryRun} last - the last run
    * @returns {void}
@@ -349,7 +349,7 @@ function QueryWorkspace(props: {
       title: t('Saved queries', {ns: 'dataquery'}),
       icon: 'bookmark',
       quiet: true,
-      // Without tabs beside it to show what it opens, it has its label
+      // Show the label when there are no tabs
       iconOnly: props.tabs?.length !== 0,
       place: 'start',
       /**
