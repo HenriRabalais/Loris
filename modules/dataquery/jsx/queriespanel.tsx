@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import swal from 'sweetalert2';
 import Textbox from 'jsx/Textbox';
 import Toggle from 'jsx/Toggle';
 import Button from 'jsx/Button';
@@ -206,9 +207,15 @@ function QueriesPanel(props: {
    * @returns {Promise<void>}
    */
   const rename = async (id: number) => {
-    if (await patchQuery(id, 'name=' + encodeURIComponent(newName))) {
+    if (await patchQuery(id, 'name=' + encodeURIComponent(newName))
+      .catch(() => false)) {
       setRenaming(null);
       props.reload();
+    } else {
+      swal.fire({
+        type: 'error',
+        text: t('The query could not be renamed.', {ns: 'dataquery'}),
+      });
     }
   };
 
@@ -225,9 +232,17 @@ function QueriesPanel(props: {
       pinTo.dashboard ? 'dashboardname=' + n : '',
       pinTo.login ? 'loginname=' + n : '',
     ].filter((p) => p !== '').join('&');
-    if (params !== '' && await patchQuery(id, params)) {
+    if (params === '') {
+      return;
+    }
+    if (await patchQuery(id, params).catch(() => false)) {
       setPinning(null);
       props.reload();
+    } else {
+      swal.fire({
+        type: 'error',
+        text: t('The query could not be pinned.', {ns: 'dataquery'}),
+      });
     }
   };
 

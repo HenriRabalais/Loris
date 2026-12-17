@@ -119,10 +119,13 @@ function DataQueryApp(props: {
     tabs={queries.loaded ? tabQueries : null}
     recent={queries.recentLoaded ? queries.recent : null}
     onSaveTab={async (name) => {
-      const id = await saveQuery(selectedFields, query, name);
-      if (id !== null) {
-        queryActions.star(id);
+      const id = await saveQuery(selectedFields, query, name)
+        .catch(() => null);
+      if (id === null) {
+        return false;
       }
+      queryActions.star(id);
+      return true;
     }}
     categories={categories}
     fields={selectedFields}

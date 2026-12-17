@@ -1,6 +1,7 @@
 import {useMemo, useState, useRef, useCallback, useEffect, ReactNode}
   from 'react';
 import {useTranslation} from 'react-i18next';
+import swal from 'sweetalert2';
 import Button from 'jsx/Button';
 import Textbox from 'jsx/Textbox';
 import Icon from 'jsx/Icon';
@@ -105,7 +106,8 @@ function stepOf(q: FlattenedQuery, later: FlattenedQuery): boolean {
  * @param {FlattenedQuery[]|null} props.recent - the user's recent runs, or
  *                                               null until they load
  * @param {function} props.onSaveTab - saves the query on the page under a
- *                                     name, as a tab
+ *                                     name, as a tab, and resolves to whether
+ *                                     it was saved
  * @returns {React.ReactElement} - the page
  */
 function QueryWorkspace(props: {
@@ -123,7 +125,7 @@ function QueryWorkspace(props: {
   onSetQuery: (fields: APIQueryField[], filters: QueryGroup) => void,
   tabs: FlattenedQuery[] | null,
   recent: FlattenedQuery[] | null,
-  onSaveTab: (name: string) => void,
+  onSaveTab: (name: string) => Promise<boolean>,
 }) {
   const {t} = useTranslation('dataquery');
   const [run, setRun] = useState<QueryRun | null>(null);
@@ -218,20 +220,30 @@ function QueryWorkspace(props: {
   }, [naming]);
 
   /**
-   * Saves the query on the page under the name typed, as a tab, and runs it,
-   * since the server lists only the queries that were run
+   * Saves the query on the page under the name typed, as a tab, and runs it
+   * if it has not run as it is, since the server lists only the queries that
+   * were run
    *
    * @param {React.FormEvent} e - the form's submission
-   * @returns {void}
+   * @returns {Promise<void>}
    */
-  const saveTab = (e: React.FormEvent) => {
+  const saveTab = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = tabName.trim();
-    if (name !== '') {
-      props.onSaveTab(name);
-      runQuery();
-      closeNaming();
+    if (name === '') {
+      return;
     }
+    if (!await props.onSaveTab(name)) {
+      swal.fire({
+        type: 'error',
+        text: t('The query could not be saved.', {ns: 'dataquery'}),
+      });
+      return;
+    }
+    if (run === null || queryKey(run.fields, run.filters) !== current) {
+      runQuery();
+    }
+    closeNaming();
   };
 
   const tabQueries = (props.tabs || []).map((q) => {

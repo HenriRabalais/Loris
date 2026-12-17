@@ -901,5 +901,14 @@ msgstr ""
 msgid "The query did not finish. Update the query to try again."
 msgstr ""
 
+msgid "The query could not be saved."
+msgstr ""
+
+msgid "The query could not be renamed."
+msgstr ""
+
+msgid "The query could not be pinned."
+msgstr ""
+
 msgid "Choose a value for every condition, then run the query."
 msgstr ""

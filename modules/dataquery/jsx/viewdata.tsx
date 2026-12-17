@@ -178,11 +178,12 @@ function useRunQuery(
       }
     ).catch(
       (msg) => {
-        if (!stale) {
-          setLoading(false);
-          setFailed(true);
-          onEnd?.(false);
+        if (stale) {
+          return;
         }
+        setLoading(false);
+        setFailed(true);
+        onEnd?.(false);
         swal.fire({
           type: 'error',
           text: msg,
