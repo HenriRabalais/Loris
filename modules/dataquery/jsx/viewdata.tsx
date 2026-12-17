@@ -87,6 +87,8 @@ type RunQueryType = {
   // Rows received so far; data holds them only once the run finishes
   received: number,
   totalcount: number,
+  // Whether the last run stopped before its rows arrived
+  failed: boolean,
 };
 /**
  * React hook to run a given query.
@@ -112,11 +114,13 @@ function useRunQuery(
   }>({data: [], fields: [], filters: null});
   const [loading, setLoading] = useState<boolean>(false);
   const [received, setReceived] = useState<number>(0);
+  const [failed, setFailed] = useState<boolean>(false);
 
   useEffect(() => {
     // A newer run replaces this one, and this one's late rows are dropped
     let stale = false;
     setLoading(true);
+    setFailed(false);
     setReceived(0);
     const payload: APIQueryObject = calcPayload(fields, filters);
     fetch(
@@ -149,7 +153,8 @@ function useRunQuery(
             setExpectedResults(json.count);
           }
         });
-        fetchDataStream(
+        onRun(); // forces query list to be reloaded
+        return fetchDataStream(
           '/dataquery/queries/' + data.QueryID + '/run',
           (row: any) => {
             resultbuffer.push(row);
@@ -170,11 +175,12 @@ function useRunQuery(
           },
           'post',
         );
-        onRun(); // forces query list to be reloaded
       }
     ).catch(
       (msg) => {
         if (!stale) {
+          setLoading(false);
+          setFailed(true);
           onEnd?.(false);
         }
         swal.fire({
@@ -192,6 +198,7 @@ function useRunQuery(
     ...result,
     received: received,
     totalcount: expectedResults,
+    failed: failed,
   };
 }
 
@@ -462,7 +469,7 @@ function ViewData(props: {
     progress = ranData.totalcount
       ? Math.min(90, 90 * ranData.received / ranData.totalcount)
       : 0;
-  } else if (!done) {
+  } else if (!done && !ranData.failed) {
     progress = organizedData.status === 'data' && queryData.data.length
       ? 90 + 10 * organizedData.progress / queryData.data.length
       : 90;
@@ -501,7 +508,12 @@ function ViewData(props: {
     fulldictionary={props.fulldictionary}
     emptyVisits={false}
     enumDisplay={enumDisplay}
-    loading={!done}
+    loading={!done && !ranData.failed}
+    stopped={ranData.failed}
+    waiting={ranData.failed && <div className="dq-waiting">
+      <p>{t('The query did not finish. Update the query to try again.',
+        {ns: 'dataquery'})}</p>
+    </div>}
     progress={progress}
     emptyMessage={hasNonCandidateFields && !showEmptyCandidates
       ? t('No candidates have data in these fields.', {ns: 'dataquery'})
@@ -1055,6 +1067,8 @@ function keyByCandidate(
  * @param {EnumDisplayTypes} props.enumDisplay - whether options show as labels
  * @param {boolean} props.loading - whether the rows are still coming
  * @param {number} props.progress - how far the loading is, out of 100
+ * @param {boolean} props.stopped - whether the last run stopped before its
+ *                                  rows arrived
  * @param {ReactNode} props.controls - more controls for the toolbar
  * @param {string} props.emptyMessage - what shows when no row matches
  * @param {function} props.start - what shows in place of the table, given
@@ -1080,6 +1094,7 @@ function ResultsTable(props: {
   emptyVisits: boolean,
   enumDisplay: EnumDisplayTypes,
   loading?: boolean,
+  stopped?: boolean,
   progress?: number,
   controls?: ReactNode,
   emptyMessage?: string,
@@ -1182,7 +1197,7 @@ function ResultsTable(props: {
       type: kind.type,
       filter: kind.filter,
       sticky: i === 0,
-      pending: !waiting && col.cell === undefined,
+      pending: !waiting && !props.stopped && col.cell === undefined,
       groupable: col.visit,
       /**
        * The record's value in this column
@@ -1201,7 +1216,10 @@ function ResultsTable(props: {
         ? (value: unknown) => value ? String(value) : undefined
         : undefined,
     };
-  }), [columns, records, waiting, props.categories, props.enumDisplay]);
+  }), [
+    columns, records, waiting, props.stopped, props.categories,
+    props.enumDisplay,
+  ]);
 
   // The record panel and the filters show each instrument's fields together,
   // under the candidate's identifier
@@ -1223,7 +1241,7 @@ function ResultsTable(props: {
     records={records}
     columns={tableColumns}
     recordKey={(record) => record.key}
-    loading={!props.idle && (waiting || props.loading)}
+    loading={!props.idle && ((waiting && !props.stopped) || props.loading)}
     progress={props.progress}
     controls={props.controls}
     actions={props.actions}

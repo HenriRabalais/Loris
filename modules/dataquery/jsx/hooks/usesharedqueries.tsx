@@ -183,7 +183,10 @@ function useSharedQueries(): SharedQueriesType {
           });
       }).catch( (error) => {
         console.error(error);
-      }).finally(() => setRecentLoaded(true));
+      }).finally(() => {
+        setLoaded(true);
+        setRecentLoaded(true);
+      });
   }, [loadQueriesForce]);
 
   return [

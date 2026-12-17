@@ -898,5 +898,8 @@ msgstr ""
 msgid "Run the query to fill in these columns."
 msgstr ""
 
+msgid "The query did not finish. Update the query to try again."
+msgstr ""
+
 msgid "Choose a value for every condition, then run the query."
 msgstr ""
