@@ -41,9 +41,8 @@ function savedWidth(key: string, fallback: number, min: number): number {
  * @param props.title - shown in the panel's head
  * @param props.actions - the record's actions, shown beside its title
  * @param props.tools - controls shown before the close button
- * @param props.hide - names the close button when the panel only hides,
- *                     keeping what it holds; it then shows a chevron
- *                     toward the window's edge
+ * @param props.hide - label for the close button when the panel hides
+ *                     rather than closes
  * @param props.size - wide for a form, which keeps its own width
  * @param props.leaving - whether the panel is sliding out
  * @param props.onLeft - called once it has slid out
@@ -70,8 +69,7 @@ function SidePanel(props: {
   const [width, setWidth] = useState(() => savedWidth(key, start, min));
   const panel = useRef<HTMLElement>(null);
 
-  // The space beside the panel learns its width, so content can keep clear
-  // of it.
+  // Set the panel's width on the space beside it
   useLayoutEffect(() => {
     const parent = panel.current?.parentElement;
     parent?.style.setProperty('--rt-panel-width', width + 'px');

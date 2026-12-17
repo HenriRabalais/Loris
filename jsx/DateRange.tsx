@@ -19,9 +19,9 @@ function isoDate(year: number, month: number, day: number): string {
 }
 
 /**
- * A date typed as YYYY-MM-DD. It is plain text rather than the browser's date
- * input, which would open a second calendar inside the range's own. The range
- * changes once the text is a whole date, or empty.
+ * A date typed as YYYY-MM-DD, in plain text, as the browser's date input
+ * would open a second calendar inside the range's own. The range changes once
+ * the text is a whole date, or empty.
  *
  * @param props - React props
  * @param props.label - names the field
@@ -59,9 +59,8 @@ function DateText(props: {
 }
 
 /**
- * A range of dates picked on one calendar: the first click sets the start and
- * the second the end, which closes the calendar. The month and year can be jumped to directly, and both
- * ends can be typed.
+ * A date range picker. The first click on the calendar sets the start and the
+ * second the end.
  *
  * This is the unwrapped control, with no label or form row around it.
  * DateRangeElement renders it inside the usual form layout.
@@ -69,8 +68,7 @@ function DateText(props: {
  * @param props - React props
  * @param props.value - The range, as YYYY-MM-DD strings
  * @param props.onChange - Callback given the new range
- * @param props.label - Names the control, and rises onto the
- *                      top edge once a range is set
+ * @param props.label - The control's label
  * @param props.placeholder - Shown when no range is set
  * @param props.minYear - First year offered
  * @param props.maxYear - Last year offered
@@ -79,17 +77,13 @@ function DateText(props: {
  * @param props.clearLabel - Label for the clear button
  * @param props.name - Names hidden inputs <name>Min and
  *                     <name>Max holding the range
- * @param props.resetLabel - Text on the calendar's own clear button,
- *                           shorter than clearLabel since the field
- *                           already names what it clears
+ * @param props.resetLabel - Text on the calendar's clear button
  * @param props.previousLabel - Accessible name for the
  *                              previous month control
  * @param props.nextLabel - Accessible name for the next
  *                          month control
  * @param props.disabled - Disables the trigger
- * @param props.clearable - Show a control inside the field
- *                          that clears it once a range is
- *                          set
+ * @param props.clearable - Whether the field has a clear button
  * @returns - The control
  */
 function DateRange(props: {
@@ -246,7 +240,7 @@ function DateRange(props: {
   let summary: React.ReactNode = props.label && !raised ? null :
     <span className="loris-select-placeholder">{props.placeholder}</span>;
   if (start || end) {
-    // A range names its shared month and year once: "Nov 9 – 19, ’26".
+    // Write a shared month and year once
     const text = start && end
       ? joinParts(dateFormat.formatRangeToParts(asDate(start), asDate(end)))
       : (start ? joinParts(dateFormat.formatToParts(asDate(start))) : '…')

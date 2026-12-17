@@ -25,8 +25,8 @@ function itemAt(offsets: number[], position: number): number {
 
 /**
  * Picks the rows of a long list that are in view, so only those are drawn.
- * Rows of one kind share one height, measured from a drawn row. Drawn rows
- * carry their kind in `data-row-kind`.
+ * Rows of one kind share one height, measured from a drawn row. Each drawn
+ * row sets `data-row-kind`.
  *
  * @param scroll - the element that scrolls the rows
  * @param body - the element holding the rows, below any sticky header

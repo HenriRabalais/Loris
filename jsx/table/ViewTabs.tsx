@@ -13,9 +13,9 @@ type Step = 'menu' | 'new' | 'rename' | 'delete';
  * A table's views as tabs: everything, the module's own views and the ones
  * the user saved. A + after the tabs saves the current state as a new view.
  * A saved view's tab opens its menu on right-click, or with the menu key:
- * save changes to it, rename it, or delete it after confirming, so a saved
- * view is never lost to a stray click. The menu opens after the tabs rather
- * than among them, so it is not clipped when the tabs scroll.
+ * save changes to it, rename it, or delete it after confirming. The menu opens
+ * after the tabs rather than among them, so it is not clipped when the tabs
+ * scroll.
  *
  * @param props - React props
  * @param props.state - the table's state

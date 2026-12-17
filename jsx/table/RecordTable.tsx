@@ -33,9 +33,7 @@ const ARRIVAL_STEP = 25;
 // How long scrolling rests before the columns fit the rows in view, in ms
 const SETTLE_PAUSE = 400;
 
-// An id is an identifier: set in the monospace and never cut short. A
-// yes-no value is drawn by its column's format in a row, and written out in
-// the record panel.
+// An id is an identifier: set in the monospace and never cut short.
 export type ColumnType = 'text' | 'number' | 'date' | 'id' | 'yes-no';
 
 export type ColumnFilter = {
@@ -47,8 +45,7 @@ export type ColumnFilter = {
 export type Column<R, V = unknown> = {
   name: string,
   label: string,
-  // What the column holds, shown on hover over its header and its label in
-  // the record panel
+  // The column's description
   description?: string,
   value(record: R): V,
   display?(value: V, record: R): string,
@@ -66,16 +63,14 @@ export type Column<R, V = unknown> = {
   group?: string,
   // The column's name in the CSV, its label by default
   exportLabel?: string,
-  // Shows the value as a tag: true for a neutral one, or each value's tone,
-  // listed or worked out from the value.
+  // Whether, and in which tone, values show as tags
   tag?: boolean | {[value: string]: TagTone}
     | ((value: string) => TagTone | undefined),
   // The page a value opens, when it has one
   link?(value: V, record: R): string | undefined,
   // Marks values that name other records, with the icon of their kind
   relation?: IconName,
-  // A short form of the value, such as a site's alias, for where room is
-  // tight; the full value shows on hover
+  // A short form of the value, such as a site's alias
   short?(record: R): string | undefined,
 };
 
@@ -102,8 +97,7 @@ export type TableAction = {
   quiet?: boolean,
   // Whether the button shows only its icon, with its label on hover
   iconOnly?: boolean,
-  // Where the button goes: on the title's line, or at the toolbar's start
-  // before the view tabs. It goes at the toolbar's end by default.
+  // Where the button goes, the toolbar's end by default
   place?: 'title' | 'start',
   // Shown before the label
   icon?: IconName,
@@ -202,8 +196,7 @@ type Props<R> = {
   csv?: {filename: string} | false,
   defaultSort?: SortKey[],
   emptyMessage?: string,
-  // Shown in place of the table and its controls before there is anything to
-  // list. It is given what opens the panel of one of the table's actions.
+  // Shown in place of the table before there is anything to list
   start?: (open: (action: string) => void) => ReactNode,
   // Shown over blank rows while the table waits for records
   waiting?: ReactNode,
@@ -222,10 +215,8 @@ type Props<R> = {
  * A table of records with a header, saved views, filters, sorting on
  * several columns, grouping and actions on selected rows.
  *
- * Clicking a row opens its record in a panel on the right, laid out by
- * recordLayout. The filters open in the same panel, in the record's cards,
- * and opening a record or a form puts them away. The arrow keys move between
- * records, and Esc closes the panel.
+ * Clicking a row opens its record in a side panel. The arrow keys move
+ * between records, and Esc closes the panel.
  *
  * @param props - React props
  */
@@ -253,7 +244,7 @@ function RecordTable<R>(props: Props<R>) {
   >(null);
   const [openKey, setOpenKey] = useState<string | number | null>(null);
 
-  // A side panel slides out before it closes, then the close goes through.
+  // Let the panel slide out before closing it
   const [leaving, setLeaving] = useState(false);
   const afterLeaving = useRef<() => void>(() => undefined);
   const dismissPanel = useCallback((close: () => void) => {
@@ -265,7 +256,7 @@ function RecordTable<R>(props: Props<R>) {
     setLeaving(true);
   }, []);
   /**
-   *
+   * Finish closing the panel once it has slid out
    */
   const panelLeft = () => {
     setLeaving(false);
@@ -356,10 +347,8 @@ function RecordTable<R>(props: Props<R>) {
     return map;
   }, [rows, recordKey]);
 
-  // Columns take their width from the rows in view. While the rows scroll a
-  // column only widens, when a longer value comes into view, so nothing
-  // narrows under the reader; once scrolling pauses, or the filters, search
-  // or sort change, columns fit the rows in view again.
+  // Columns take their width from the rows in view. Columns only widen while
+  // scrolling, and refit once it pauses or the filters, search or sort change.
   const [settled, setSettled] = useState(0);
   useEffect(() => {
     if (!scrollEl) {
@@ -494,7 +483,7 @@ function RecordTable<R>(props: Props<R>) {
     const left = start - widthOf(visibleColumns[0]);
     if (scrollEl.scrollLeft < right || scrollEl.scrollLeft > left) {
       const to = scrollEl.scrollLeft < right ? right : left;
-      // A column far away is jumped to, as the glide there would take long
+      // Jump straight to a distant column
       const near = Math.abs(to - scrollEl.scrollLeft)
         < 2 * scrollEl.clientWidth;
       scrollEl.scrollTo({left: to, behavior: near ? 'smooth' : 'auto'});
@@ -535,10 +524,8 @@ function RecordTable<R>(props: Props<R>) {
     if (column.format) {
       return column.format(value, record);
     }
-    // In a row, the tags that fit show and a count stands for the rest; the
-    // tooltip lists them all. In full, as in the record panel, every one
-    // shows and they wrap. An empty value shows nothing. A list without tags
-    // shows as text the same way.
+    // In a row, show the tags that fit and a count of the rest; in full, show
+    // them all.
     const options = column.filter?.options;
     /**
      * The label of one of the cell's values
@@ -649,7 +636,6 @@ function RecordTable<R>(props: Props<R>) {
   };
 
   const filtersShown = filtersOpen && openKey === null && form === null;
-  // A record or form opening in the panel puts the filters away.
   useEffect(() => {
     if (openKey !== null || form !== null) {
       setFiltersOpen(false);
@@ -711,9 +697,8 @@ function RecordTable<R>(props: Props<R>) {
     return {action, reason};
   });
 
-  // A selection takes over the toolbar's controls, as GitHub's and Gmail's
-  // lists show it: the count, a way to clear it, what can be done to it and
-  // its download.
+  // While rows are selected, the toolbar shows the count, a clear button, the
+  // actions and the download.
   const selection = selectable && selected.size > 0 ? (
     <div className="rt-selection" role="region" aria-label={t('Selection')}>
       <span className="rt-selected-count">
@@ -1274,7 +1259,7 @@ function RecordTable<R>(props: Props<R>) {
       if (e.key === 'Escape') {
         dismissPanel(() => setOpenKey(null));
       } else if (target.closest?.('tr[data-record]')) {
-        // A focused row moves between records itself.
+        // A focused row handles the arrow keys
         return;
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();

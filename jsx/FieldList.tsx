@@ -29,9 +29,8 @@ export type FieldLayout = 'inline' | 'inline-end' | 'stacked' | 'grid';
  *
  * Layouts:
  * - "inline": one pair per row, labels in one column and values in the
- *   next. The label column fits the longest label, up to 40% of the width;
- *   set `--field-list-label-width` on an ancestor to give it a fixed width,
- *   so that several lists side by side line up.
+ *   next. `--field-list-label-width` on an ancestor fixes the label
+ *   column's width.
  * - "inline-end": as "inline", with the labels aligned against the values.
  * - "stacked": one pair per row, the label above its value.
  * - "grid": label-above-value pairs in as many columns as fit.
@@ -70,8 +69,7 @@ function FieldList(props: {
 export type FieldSection = {
   // A key unique among the sections.
   name: string,
-  // The section's heading. A section without one has no heading and cannot
-  // be folded.
+  // The section's heading; a section without one cannot be folded.
   label?: ReactNode,
   fields: Field[],
   // Whether the section starts folded.

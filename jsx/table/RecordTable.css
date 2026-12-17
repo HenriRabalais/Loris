@@ -1,6 +1,5 @@
 /**
- * Record table styles. Values come from htdocs/css/tokens.css. Three text
- * sizes: the title, the body and the small print.
+ * Record table styles.
  */
 
 .rt-page {
@@ -10,11 +9,9 @@
 }
 
 /* The box holds the table's name, views and controls across its width, and
-   under them the filters beside the rows. The filters grow with their
-   fields and the page scrolls, so nothing scrolls inside them. */
+   under them the filters beside the rows. */
 
-/* The table's width, not the window's, decides how much the toolbar shows:
-   one line, then icons, then its views on a line of their own. */
+/* Container for the toolbar's container queries */
 .rt {
     display: flex;
     flex-direction: column;
@@ -45,8 +42,7 @@
     white-space: nowrap;
 }
 
-/* A count beside a control: small and in the control's own tint, so it
-   informs without shouting. */
+/* Count badge */
 .rt-badge {
     box-sizing: border-box;
     min-width: 15px;
@@ -101,8 +97,7 @@
     color: var(--primary);
 }
 
-/* The views menu: plain rows, a note under an item that cannot be used yet,
-   and a destructive item in the danger colour. */
+/* Views menu */
 .rt-view-menu {
     gap: 0;
     min-width: 220px;
@@ -144,10 +139,9 @@
     gap: var(--space-xs);
 }
 
-/* A row's menu hangs from the row's bottom line, and each item is a row
-   high, so its edges fall on the lines of the rows beneath it. A cell rises
-   above the others while a menu it holds is open, frozen columns included. */
-/* The menu sets its own text, apart from the identifier's monospace. */
+/* Row menu. While its menu is open, a cell is drawn above the others,
+   frozen columns included. */
+/* Undo the identifier's monospace */
 .rt-table .rt-lead-cell .rt-menu-anchor {
     margin-left: auto;
     font-family: var(--font-family);
@@ -230,8 +224,7 @@
     border-bottom: 1px solid var(--border);
 }
 
-/* The filters, one control to a row, sit in cards on the sunken surface,
-   grouped as a record's fields are. */
+/* Filter cards */
 /* A panel of cards, such as the filters, sits on the sunken surface. */
 .rt-record-body:has(.rt-panel-cards) {
     background: var(--surface-sunken);
@@ -260,7 +253,7 @@
     background: var(--surface);
 }
 
-/* A card's heading holds its buttons, to clear and to fold the card. */
+/* Card heading buttons */
 .rt-panel-card-head {
     padding-top: var(--space-sm);
     padding-bottom: var(--space-sm);
@@ -314,8 +307,7 @@
     font-size: var(--font-size-sm);
 }
 
-/* A filter holding a value keeps a primary outline, so the set filters
-   stand out from the empty ones. */
+/* Filters with a value */
 .rt-filter-field-set .loris-textbox-outline,
 .rt-filter-field-set .loris-select-outline {
     border-color: var(--primary-border);
@@ -326,8 +318,7 @@
     min-width: 0;
 }
 
-/* One toolbar: the table's name and views on the left, search and display in
-   the middle, output and creation at the end. */
+/* Toolbar */
 
 .rt-toolbar {
     display: flex;
@@ -342,8 +333,7 @@
     min-width: 200px;
 }
 
-/* Each group of controls is set apart by a rule: what is shown, then what
-   is taken away. */
+/* Rules between control groups */
 
 .rt-toolbar-group {
     display: flex;
@@ -419,8 +409,7 @@
     white-space: nowrap;
 }
 
-/* A row is one line: a value too long for its column ends in an ellipsis,
-   and shows in full in its tooltip and the record panel. */
+/* Truncate long values */
 .rt-table tbody td {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -440,8 +429,7 @@
     padding: 0 var(--space-xl);
 }
 
-/* A cell that opens a page is one link across the cell. On hover it shows
-   as a rounded box inside the cell, outlined, with an arrow. */
+/* Linked cells */
 .rt-table td:has(> .rt-cell-link) {
     position: relative;
 }
@@ -626,8 +614,7 @@
     right: var(--space-xs);
 }
 
-/* Identifiers are set in the monospace, so their characters line up down a
-   column. */
+/* Identifiers */
 .rt-mono,
 .rt-table td.rt-mono {
     font-family: var(--font-family-mono);
@@ -712,8 +699,7 @@
     text-align: center;
 }
 
-/* Footer: one quiet line counting the rows, as high as the column header
-   so the table's top and bottom edges match. */
+/* Footer, as high as the column header */
 
 .rt-footer {
     display: flex;
@@ -960,8 +946,7 @@
     margin: 0;
 }
 
-/* A full-page table is the page: the page's padding, breadcrumbs and footer
-   give way to it. */
+/* Full-page table: hide the page's padding, breadcrumbs and footer */
 
 #page:has(.rt-fill) {
     min-height: 0;
@@ -978,8 +963,7 @@ body:has(.rt-fill) #footer {
 }
 
 /* Edge to edge: the filters open from the window's left side and the record
-   from its right, with the data between. The rows fade out softly at the
-   window's sides, so the data does not run hard into its edges. */
+   from its right, with the data between. */
 
 .rt-page.rt-fill {
     box-sizing: border-box;
@@ -1045,8 +1029,7 @@ body:has(.rt-fill) #footer {
 }
 
 /* A focused row's ring is drawn on its cells, so frozen columns, which
-   paint over the row, carry their part of it. The open row is marked by the
-   active colour and bar, so it needs no ring. */
+   paint over the row, show their part of it. */
 .rt-table tbody tr:focus-visible {
     outline: none;
 }
@@ -1068,8 +1051,7 @@ body:has(.rt-fill) #footer {
         inset 0 -2px 0 var(--field-border-focus);
 }
 
-/* The open row takes the open state, with its bar. A ticked row waits for
-   an action, in the active orange, and keeps it while open. */
+/* Open and selected rows */
 .rt-table tbody tr.rt-open,
 .rt-table tbody tr.rt-open .rt-sticky {
     background: var(--state-open);
@@ -1181,8 +1163,7 @@ body:has(.rt-fill) #footer {
     border-top: 1px solid var(--border-subtle);
 }
 
-/* Only the rows give way to the window; the bars above and below keep their
-   height, wrapped or not. */
+/* Toolbar and footer keep their height */
 
 .rt-fill .rt > .rt-titlebar,
 .rt-fill .rt > .rt-toolbar,
@@ -1215,8 +1196,7 @@ body:has(.rt-fill) #footer {
     min-height: 56px;
 }
 
-/* The rows and the record panel share one area, so the panel can slide over
-   the rows' right side without moving anything. */
+/* Rows and side panel share one area */
 
 .rt-content {
     position: relative;
@@ -1257,8 +1237,7 @@ body:has(.rt-fill) #footer {
     z-index: 5;
     width: 380px;
     max-width: 90%;
-    /* The panel lies over the rows, so its one shadow falls on them, to its
-       left; the header and footer stay flat. */
+    /* Panel shadow */
     box-shadow: var(--shadow-side);
     animation: rt-slide-in var(--duration-slow) var(--ease);
 }
@@ -1346,7 +1325,7 @@ body:has(.rt-fill) .navbar {
 
 /* In full, as in the record panel, a list's tags wrap onto as many lines as
    they need. */
-/* The count of values not shown reads as a note, not one more value. */
+/* Count of hidden values */
 .rt-tags-more {
     align-self: center;
     color: var(--text-muted);
@@ -1374,7 +1353,7 @@ body:has(.rt-fill) .navbar {
     flex-shrink: 0;
 }
 
-/* A list without tags reads as text, its values apart by commas. */
+/* Comma-separated lists */
 .rt-tags-fit.rt-list {
     gap: 0;
 }
@@ -1456,8 +1435,7 @@ body:has(.rt-fill) .navbar {
 }
 
 
-/* In a full-page table the rows' area takes what the bars leave, and only it
-   scrolls, so the header row stays in place above the rows. */
+/* Full page: only the rows scroll */
 
 .rt-fill .rt-main > .rt-content {
     flex: 1 1 auto;
@@ -1474,10 +1452,7 @@ body:has(.rt-fill) .navbar {
     padding-bottom: 0;
 }
 
-/* The table's name on a line of its own, with room above it. A page with
-   several tables names each one there, the others paler. The views sit
-   below, on the row with the table's controls, their underline on the
-   table's top edge. */
+/* Table name, on its own line */
 .rt-titlebar {
     display: flex;
     align-items: baseline;
@@ -1485,7 +1460,6 @@ body:has(.rt-fill) .navbar {
     padding: var(--space-xl) var(--space-xl) var(--space-xs);
 }
 
-/* Larger type takes a lighter weight. */
 .rt-titlebar .rt-title,
 .rt-section {
     margin: 0;
@@ -1518,8 +1492,7 @@ body:has(.rt-fill) .navbar {
     opacity: 1;
 }
 
-/* With several tables, a thin rule runs under their names and the table
-   shown is underlined on it, so the names read as tabs above the views. */
+/* Table names as tabs */
 .rt-titlebar:has(.rt-sections) {
     align-items: flex-end;
     padding-bottom: 0;
@@ -1633,8 +1606,7 @@ body:has(.rt-fill) .navbar {
     white-space: nowrap;
 }
 
-/* A narrower table shows the toolbar's controls as icons; only the table's
-   own actions keep their words. */
+/* Narrow table: icon-only controls, except the table's actions */
 @container (max-width: 980px) {
     .rt-toolbar .rt-label,
     .rt-toolbar .loris-select-button-label,
@@ -1691,8 +1663,7 @@ body:has(.rt-fill) .navbar {
 
 /* A form opened from the table, in the same panel as a record. */
 
-/* The panel holds still while its body scrolls, so the handle on its left
-   edge stays put. */
+/* Only the panel body scrolls */
 .rt-record-body {
     display: flex;
     flex: 1 1 auto;
@@ -1714,8 +1685,7 @@ body:has(.rt-fill) .navbar {
     touch-action: none;
 }
 
-/* At rest the handle is only a cursor; after a moment's hover, or on
-   keyboard focus, the panel's edge turns into a thin line. */
+/* Resize handle */
 .rt-record-resize::after {
     content: '';
     position: absolute;
@@ -1744,7 +1714,7 @@ body:has(.rt-fill) .navbar {
     padding: var(--space-xl);
 }
 
-/* A checkbox's whole cell is its click area, so a near miss still ticks it. */
+/* The checkbox's cell is its click area */
 .rt-check-hit {
     display: flex;
     align-items: center;
@@ -1755,8 +1725,7 @@ body:has(.rt-fill) .navbar {
     cursor: pointer;
 }
 
-/* When columns run past the right edge, the edge casts a shadow over them
-   and a small arrow scrolls them into view. */
+/* Overflow shadow and scroll arrow */
 .rt-table .rt-edge-cell::before {
     content: '';
     position: absolute;

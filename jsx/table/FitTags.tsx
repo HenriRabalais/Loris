@@ -1,8 +1,7 @@
 import React, {ReactElement, useLayoutEffect, useRef, useState} from 'react';
 
 /**
- * A row of tags on one line: the tags that fit show, and a count stands for
- * the rest.
+ * Display the tags that fit on one line, and a count of the rest.
  *
  * @param props - React props
  * @param props.children - the tags, each with its own key

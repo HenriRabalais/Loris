@@ -53,8 +53,7 @@ export function useTableState<R>(
 ) {
   const {name, records, columns, recordKey, csv = {filename: name}} = props;
 
-  // The record's own identifier, the frozen column or else the first: always
-  // the first column, always shown
+  // The identifier column: the frozen column, else the first
   const lead = (columns.find((c) => c.sticky) || columns[0])?.name;
 
   const defaultState: ViewState = useMemo(() => ({
@@ -121,8 +120,7 @@ export function useTableState<R>(
    *
    * @param from - the column moved
    * @param to - the column whose place it takes
-   * @param after - whether it goes just after that column rather than just
-   *                before it; by default it takes that column's place
+   * @param after - whether it goes after that column
    * @returns the columns' names in their new order, or nothing if none moved
    */
   const moveColumn = (
@@ -316,7 +314,7 @@ export function useTableState<R>(
   /**
    * Counts the records each value of a column would leave if it were
    * chosen in that column's filter. Every other filter and the search still
-   * apply, so the counts answer what choosing a value would show.
+   * apply.
    *
    * @param column - the column whose filter menu is open
    * @return the count for each value, keyed by the value in lower case

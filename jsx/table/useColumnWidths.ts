@@ -17,19 +17,17 @@ const LINK_EXTRA = 32;
 const MENU_EXTRA = 24;
 // The header's sort icon and its gap.
 const HEADER_EXTRA = 44;
-// Enough records to find each column's long values without reading them all.
+// How many records are sampled
 const SAMPLE = 5000;
 // How many of a column's longest values are measured.
 const CANDIDATES = 3;
 
 /**
- * Gives each visible column a width from the records given, the ones in view,
- * so one long value elsewhere in the table does not widen a column for every
- * row. A column is as wide as its label or its widest value. Identifiers,
- * dates and numbers always show in full; lists, option values and free text
- * stop at a bound, past which the cell shows the rest on hover. Values are measured in a hidden
- * element inside the table, so they take the table's own fonts. The columns
- * whose widest value does not fit are listed as clipped.
+ * Gives each visible column a width from the records in view. A column is as
+ * wide as its label or its widest value. Identifiers, dates and numbers always
+ * show in full; lists, option values and free text stop at a bound, past
+ * which the cell shows the rest on hover. The columns whose widest value does
+ * not fit are listed as clipped.
  *
  * @param records - the records to fit, those in view
  * @param columns - the visible columns

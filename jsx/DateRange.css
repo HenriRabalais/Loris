@@ -1,6 +1,5 @@
 /**
- * Date range styles. The trigger and panel are Select's; values come from
- * htdocs/css/tokens.css.
+ * Date range styles. The trigger and panel use Select's styles.
  */
 
 .loris-daterange-panel {
@@ -15,8 +14,7 @@
     margin-bottom: var(--space-md);
 }
 
-/* Month and year: native selects for their keyboard and long lists, drawn
-   like the other fields with the same chevron. */
+/* Month and year selects */
 .loris-daterange-pick {
     position: relative;
     flex: 3 1 0;
@@ -77,8 +75,7 @@
     text-align: center;
 }
 
-/* Each day fills its column, so the range reads as one band; the day itself
-   is a circle inside it. */
+/* Days in the range */
 .loris-daterange-day {
     display: flex;
     align-items: center;
@@ -164,7 +161,7 @@
     margin-top: var(--space-sm);
 }
 
-/* One quiet action under the calendar; picking the end date closes it. */
+/* Clear button under the calendar */
 .loris-daterange-foot .loris-button {
     height: 26px;
     padding: 0 var(--space-xs);

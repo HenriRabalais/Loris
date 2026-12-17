@@ -127,7 +127,7 @@ function TableToolbar<R>(props: {
 
   // Only drawn rows are on the page, so the browser's find can't reach the
   // rest. Find goes to Search first; pressed again there, it reaches the
-  // browser. While a selection holds the toolbar, Find is the browser's.
+  // browser. While rows are selected, Find goes to the browser.
   const selecting = !!props.selection;
   useEffect(() => {
     if (!props.captureFind || selecting) {

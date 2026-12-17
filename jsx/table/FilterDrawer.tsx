@@ -12,9 +12,8 @@ import type {TableState} from './useTableState';
 
 /**
  * The filters for a table's side panel: one control per filterable column,
- * each filling the panel's width. With a record layout, the filters fall into
- * the same cards as the record's fields, under the same headings, so a
- * filter sits where its field shows on the record.
+ * each filling the panel's width. With a record layout, the filters are
+ * grouped in the record's cards.
  *
  * @param props - React props
  * @param props.name - the table's name
@@ -163,9 +162,8 @@ function FilterDrawer<R>(props: {
     return null;
   }
 
-  // The record's overview comes first, under the heading of the section that
-  // joins it, then each other section; filters the layout leaves out follow
-  // in a last card.
+  // Overview filters first, then each section, then any filters not in the
+  // layout.
   const layout = props.layout;
   const groups: {label?: string, icon?: IconName, names: string[]}[] = [];
   if (layout) {

@@ -1,10 +1,8 @@
 /**
- * A record's fields in the record panel. Values come from
- * htdocs/css/tokens.css.
+ * A record's fields in the record panel.
  */
 
-/* The panel holding a record is set on the sunken surface, so its cards
-   stand apart. */
+/* Record panel background */
 .rt-record-body:has(> .rt-record-fields) {
     background: var(--surface-sunken);
 }
@@ -14,8 +12,7 @@
     flex-direction: column;
     gap: var(--space-lg);
     padding: var(--space-lg);
-    /* Every card shares one label column, so values start on the same line
-       all the way down. */
+    /* Shared label column */
     --field-list-label-width: min(40%, 12em);
 }
 
@@ -25,14 +22,8 @@
     background: var(--surface);
 }
 
-/* The overview: facts large across the top, then the key fields, each label
-   over its value. Cells share the card's width on a line, each as wide as its
-   value, and move to the next line when the card is too narrow to show them
-   all in full, so the card wraps and unwraps with the panel's width. A fact
-   too long for a line of its own ends in an ellipsis and a key field wraps;
-   a wide key field takes a line of its own. The faint rules between cells
-   are drawn on each cell's left and top, and the list clips the ones at its
-   edges. */
+/* Overview card. The faint rules between cells are drawn on each cell's left
+   and top, and the list clips the ones at its edges. */
 .rt-record-facts,
 .rt-record-key {
     display: flex;
@@ -72,8 +63,7 @@
     overflow-wrap: anywhere;
 }
 
-/* In the overview a value stands under its label alone, without the icon
-   it carries in the table, and a long one wraps within its cell. */
+/* Overview values: no icon, wrapped */
 .rt-record-overview .rt-relation {
     display: inline;
     min-width: 0;
@@ -94,8 +84,7 @@
     line-height: 1.3;
 }
 
-/* A section's heading names it beside its icon, with any count at the
-   line's end. */
+/* Section heading */
 .rt-record-card-head {
     display: flex;
     align-items: center;
@@ -134,9 +123,7 @@
     row-gap: 2px;
 }
 
-/* Steps in order, such as visits: outlined nodes on one line, joined by a
-   lighter, thinner rule, so the nodes lead. A long name stretches its node
-   into a pill. */
+/* Steps, such as visits */
 .rt-steps {
     display: flex;
     margin: 0;

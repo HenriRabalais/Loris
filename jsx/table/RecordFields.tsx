@@ -7,12 +7,9 @@ import type {Column, RecordLayout} from './RecordTable';
 import './RecordFields.css';
 
 /**
- * A record's fields for the record panel. An overview card comes first: the
- * record's facts large across its top, then its key fields, each label over
- * its value. Each section follows in a card of its own, one label and value
- * a row, under a heading with its icon. Without a layout, every column after
- * the title shows in column order. Columns a layout leaves out follow in a
- * last card.
+ * A record's fields for the record panel. Without a layout, every column
+ * after the title shows in column order. Columns a layout leaves out follow
+ * in a last card.
  *
  * @param props - React props
  * @param props.record - the record
