@@ -637,6 +637,7 @@ msgstr ""
 msgid "Could not upload file"
 msgstr ""
 
+# Record table strings
 msgid "Clear all"
 msgstr ""
 
@@ -650,4 +651,141 @@ msgid "Hide {{label}}"
 msgstr ""
 
 msgid "Show {{label}}"
+msgstr ""
+
+msgid "Any date"
+msgstr ""
+
+msgid "At least"
+msgstr ""
+
+msgid "At most"
+msgstr ""
+
+msgid "More filters"
+msgstr ""
+
+msgid "Hide filters"
+msgstr ""
+
+msgid "Show filters"
+msgstr ""
+
+msgid "More fields"
+msgstr ""
+
+msgid "one row at a time"
+msgstr ""
+
+msgid "Selection"
+msgstr ""
+
+msgid "{{count}} selected"
+msgid_plural "{{count}} selected"
+msgstr[0] ""
+
+msgid "Clear selection"
+msgstr ""
+
+msgid "Download selected"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Select row"
+msgstr ""
+
+msgid "Select all rows"
+msgstr ""
+
+msgid "No records match."
+msgstr ""
+
+msgid "Record"
+msgstr ""
+
+msgid "↑ ↓ to move between records · Esc to close"
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Resize panel"
+msgstr ""
+
+msgid "Download CSV"
+msgstr ""
+
+msgid "Filtered from {{count}}"
+msgid_plural "Filtered from {{count}}"
+msgstr[0] ""
+
+msgid "{{first}}–{{last}} of {{total}}"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Find a column…"
+msgstr ""
+
+msgid "day"
+msgstr ""
+
+msgid "month"
+msgstr ""
+
+msgid "year"
+msgstr ""
+
+msgid "Tables"
+msgstr ""
+
+msgid "Search…"
+msgstr ""
+
+msgid "Clear search"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Display"
+msgstr ""
+
+msgid "Group by"
+msgstr ""
+
+msgid "Save changes to {{name}}"
+msgstr ""
+
+msgid "Rename {{name}}…"
+msgstr ""
+
+msgid "Delete {{name}}…"
+msgstr ""
+
+msgid "View name"
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Delete view"
+msgstr ""
+
+msgid "Delete the view {{name}}? It can't be brought back."
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "New view"
+msgstr ""
+
+msgid "Change the filters, sort, grouping or columns first"
+msgstr ""
+
+msgid "No date"
 msgstr ""
