@@ -867,13 +867,22 @@ function layResults(
   enumDisplay: EnumDisplayTypes,
 ): {columns: ResultColumn[], records: ResultRecord[]} {
   /**
-   * A cell's value, or null when it is empty
+   * A cell's value, or null when it is empty. A candidate field with
+   * cardinality many shows its values joined.
    *
    * @param {string|null} cell - the cell as the API returned it
+   * @param {FieldDictionary|null} dict - the field's dictionary
    * @returns {any} - the value
    */
-  const plain = (cell: string|null) =>
-    cell === null || cell === '' ? null : cellValue(cell);
+  const plain = (cell: string|null, dict: FieldDictionary|null = null) => {
+    if (cell === null || cell === '') {
+      return null;
+    }
+    if (dict?.scope === 'candidate' && dict.cardinality === 'many') {
+      return joinManyValues(JSON.parse(cell).values, dict);
+    }
+    return cellValue(cell);
+  };
 
   // Right after the layout changes, one render still has the headers of the
   // last layout, so nothing is laid out until the new headers arrive.
@@ -914,7 +923,7 @@ function layResults(
               && !field.visits.includes(String(row[0]))) {
             return null;
           }
-          return plain(cell);
+          return plain(cell, dict);
         }),
       })),
     };
@@ -956,7 +965,7 @@ function layResults(
           return;
         }
         if (dict.scope === 'candidate') {
-          cells[starts[n]] = plain(row[n]);
+          cells[starts[n]] = plain(row[n], dict);
           return;
         }
         for (const {place, session} of sessionsIn(row[n], places[n])) {
@@ -993,7 +1002,7 @@ function layResults(
     const cells = row.map((cell, n) => {
       const dict = columns[n]?.dict;
       if (!dict || dict.scope !== 'session') {
-        return plain(cell);
+        return plain(cell, dict);
       }
       const shown = new Map<number, string>();
       values[n] = [];

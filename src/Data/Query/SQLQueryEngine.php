@@ -550,8 +550,16 @@ abstract class SQLQueryEngine implements QueryEngine
                         }
                     }
                 } elseif ($field->getCardinality()->__toString() === 'many') {
-                    // FIXME: Implement this.
-                    throw new \Exception("Cardinality many for candidate variables not handled");
+                    // A candidate variable with cardinality many holds its values
+                    // by key, as a session does. A null value means the row came
+                    // from a left join and shouldn't be included.
+                    $quotedFieldName = str_replace('?', '??', $fname);
+                    $key = $row[$quotedFieldName . ':key'];
+                    $val = $this->displayValue($field, $row[$quotedFieldName]);
+                    if ($key !== null && $val !== null) {
+                        $candval[$fname]['keytype']    ??= $this->keyFieldType($field);
+                        $candval[$fname]['values'][$key] = $val;
+                    }
                 } else {
                     // It was a candidate variable that isn't cardinality::many.
                     $candval[$fname] = $this->displayValue($field, $row[$fname]);

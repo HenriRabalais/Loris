@@ -160,7 +160,9 @@ function operatorsFor(
   } else if (dict.cardinality === 'many') {
     options.exists = t('exists', {ns: 'dataquery'});
     options.notexists = t('does not exist', {ns: 'dataquery'});
-    options.numberof = t('number of', {ns: 'dataquery'});
+    // No criteria counts the values of a field, so "number of" is not
+    // offered. The query engines don't report which operators they
+    // support, so the operators come from the field's type and cardinality.
   }
   return options;
 }
